@@ -10,6 +10,8 @@ int	parse_elf_headers(t_packer_data *packer_data) {
 	if (!packer_data || !packer_data->mapped_data)
 		return E_INVALID_ARGUMENTS;
 	packer_data->elf_headers = packer_data->mapped_data;
+	packer_data->e_phnum = packer_data->elf_headers->e_phnum;
+	packer_data->e_phoff = packer_data->elf_headers->e_phoff;
 	return (OK);
 }
 

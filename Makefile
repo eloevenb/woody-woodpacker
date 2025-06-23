@@ -2,7 +2,7 @@ NAME	=	woody
 CC		=	cc
 SRCDIR	=	src
 OBJDIR	=	obj
-SRCS	=	main.c parse_headers.c
+SRCS	=	main.c parse_headers.c encryption.c segment.c
 OBJS	=	$(addprefix $(OBJDIR)/, $(SRCS:%.c=%.o))
 RM		=	rm -rf
 IDIR	=	inc

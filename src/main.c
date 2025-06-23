@@ -8,9 +8,13 @@
 #include "parse_headers.h"
 #include "packer_data.h"
 #include "packer_errors.h"
+#include "encryption.h"
+#include "segment.h"
 
 int main(int argc, char *argv[]) {
 	t_packer_data	packer_data;
+	unsigned char	*segment;
+	unsigned char	key = 136;
 
 	if (argc < 2) {
 		fprintf(stderr, "Usage: %s <file>\n", argv[0]);
@@ -57,9 +61,19 @@ int main(int argc, char *argv[]) {
 
 	print_elf_headers(packer_data.elf_headers);
 	print_program_headers(packer_data.program_headers);
-	// Here you would typically parse the ELF headers and do something with them.
-	// For demonstration purposes, we will just print the size of the mapped data.
-	printf("Mapped data size: %ld bytes\n", packer_data.sb.st_size);
+
+	for (int i = 0; i < packer_data.e_phnum; i++) {
+		printf("e_phoff = 0x%lx, e_phnum = %u, file size = 0x%lx\n", (unsigned long) packer_data.e_phoff, i, (unsigned long)packer_data.sb.st_size);
+		if (is_code_segment(&packer_data.program_headers[i])) {
+			segment = (unsigned char*) packer_data.mapped_data + packer_data.program_headers[i].p_offset;
+			if (!make_writable(segment, packer_data.program_headers[i].p_filesz))
+				encrypt_segment(segment, packer_data.program_headers[i].p_filesz, key);
+		}
+	}
+
+	if (msync(packer_data.mapped_data, packer_data.sb.st_size, MS_SYNC) < 0) {
+        perror("msync");
+    }
 
 	munmap(mapped_data, packer_data.sb.st_size);
 	close(packer_data.fd);
