@@ -1,8 +1,8 @@
-NAME	=	woody
+NAME	=	packer
 CC		=	cc
 SRCDIR	=	src
 OBJDIR	=	obj
-SRCS	=	main.c parse_headers.c encryption.c segment.c
+SRCS	=	main.c parse_headers.c encryption.c segment.c write_payload.c
 OBJS	=	$(addprefix $(OBJDIR)/, $(SRCS:%.c=%.o))
 RM		=	rm -rf
 IDIR	=	inc

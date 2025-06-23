@@ -10,6 +10,7 @@
 #include "packer_errors.h"
 #include "encryption.h"
 #include "segment.h"
+#include "write_payload.h"
 
 int main(int argc, char *argv[]) {
 	t_packer_data	packer_data;
@@ -73,7 +74,9 @@ int main(int argc, char *argv[]) {
 
 	if (msync(packer_data.mapped_data, packer_data.sb.st_size, MS_SYNC) < 0) {
         perror("msync");
-    }
+	}
+
+	write_payload("woody", (const uint8_t *) mapped_data, packer_data.sb.st_size);
 
 	munmap(mapped_data, packer_data.sb.st_size);
 	close(packer_data.fd);
