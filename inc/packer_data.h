@@ -5,10 +5,13 @@
 # include <sys/stat.h>
 
 typedef struct	s_packer_data {
-	Elf64_Ehdr	elf_headers;
-	Elf64_Phdr	program_headers;
+	int			fd;
 	struct stat	sb;
+	size_t		e_phnum;
+	size_t		e_phoff;
 	void		*mapped_data;
+	Elf64_Ehdr	*elf_headers;
+	Elf64_Phdr	*program_headers;
 }				t_packer_data;
 
 #endif

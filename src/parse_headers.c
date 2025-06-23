@@ -7,12 +7,9 @@
 #include "packer_errors.h"
 
 int	parse_elf_headers(t_packer_data *packer_data) {
-	Elf64_Ehdr *elf_headers;
-	
 	if (!packer_data || !packer_data->mapped_data)
 		return E_INVALID_ARGUMENTS;
-	elf_headers = packer_data->mapped_data;
-	packer_data->elf_headers = *elf_headers;
+	packer_data->elf_headers = packer_data->mapped_data;
 	return (OK);
 }
 
@@ -44,12 +41,9 @@ void print_elf_headers(Elf64_Ehdr *elf_headers) {
 }
 
 int parse_program_headers(t_packer_data *packer_data) {
-	Elf64_Phdr *program_headers;
-	
-	if (!packer_data || !packer_data->mapped_data)
+	if (!packer_data || !packer_data->mapped_data || !packer_data->elf_headers || !packer_data->elf_headers->e_phoff || !packer_data->elf_headers->e_phnum)
 		return E_INVALID_ARGUMENTS;
-	program_headers = (Elf64_Phdr *)((char *)packer_data->mapped_data + packer_data->elf_headers.e_phoff);
-	packer_data->program_headers = *program_headers;
+	packer_data->program_headers  = (Elf64_Phdr *)(packer_data->mapped_data + packer_data->elf_headers->e_phoff);
 	return (OK);
 }
 
