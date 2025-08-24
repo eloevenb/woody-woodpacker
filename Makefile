@@ -2,27 +2,52 @@ NAME	=	packer
 CC		=	cc
 SRCDIR	=	src
 OBJDIR	=	obj
-SRCS	=	main.c parse_headers.c encryption.c segment.c write_payload.c
-OBJS	=	$(addprefix $(OBJDIR)/, $(SRCS:%.c=%.o))
-RM		=	rm -rf
+T_DIR	=	test_obj
 IDIR	=	inc
+T_IDIR	=	test_inc
 CFLAGS	=	-Wall -Wextra -Werror -I$(IDIR)
 
+SRCS	=	$(SRCDIR)/encryption.c \
+			$(SRCDIR)/libft.c \
+			$(SRCDIR)/packer.c 
+MAIN	=	$(SRCDIR)/main.c
+
+TESTS	=	$(SRCS) \
+			$(SRCDIR)/encryption_tests.c \
+			$(SRCDIR)/packer_tests.c \
+			$(SRCDIR)/main_test.c 
+
+OBJS	=	$(SRCS:$(SRCDIR)/%.c=$(OBJDIR)/%.o) $(MAIN:$(SRCDIR)/%.c=$(OBJDIR)/%.o)
+T_OBJS	=	$(TESTS:$(SRCDIR)/%.c=$(T_DIR)/%.o)
+
+RM		=	rm -rf
+
+# Pattern rule for normal objects
 $(OBJDIR)/%.o: $(SRCDIR)/%.c
-	@mkdir -p $(OBJDIR)
+	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(NAME):	$(OBJS)
+# Pattern rule for test objects
+$(T_DIR)/%.o: $(SRCDIR)/%.c
+	@mkdir -p $(dir $@)
+	$(CC) -DTESTS $(CFLAGS) -I$(T_IDIR) -c $< -o $@
+
+$(NAME): $(OBJS)
 	$(CC) $(CFLAGS) $^ -o $(NAME)
 
-all:		$(NAME)
+test: $(T_OBJS)
+	$(CC) -DTESTS $(CFLAGS) -I$(T_IDIR) $^ -o $(NAME)_test
+	@./$(NAME)_test && rm -f $(NAME)_test
+	@$(RM) $(T_DIR) $(NAME)_test
+
+all: $(NAME)
 
 clean:
-	$(RM) $(OBJDIR)
+	$(RM) $(OBJDIR) $(T_DIR) $(NAME)_test
 
-fclean:		clean
+fclean: clean
 	$(RM) $(NAME)
 
-re:			fclean all
+re: fclean all
 
-.PHONY:		all clean fclean re
+.PHONY: all clean fclean re test
