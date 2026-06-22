@@ -1,262 +1,363 @@
-/* ************************************************************************** */
-/*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   packer.c                                           :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: eloevenb <eloevenb@student.42.fr>          +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/08/24 05:26:33 by eloevenb          #+#    #+#             */
-/*   Updated: 2025/08/24 18:10:35 by eloevenb         ###   ########.fr       */
-/*                                                                            */
-/* ************************************************************************** */
+/* ============================================================================
+ * Packer Main Module
+ *
+ * This module orchestrates the packing process.
+ * ============================================================================ */
 
-#include <elf.h>
-#include <errno.h>
-#include "packer.h"
-#include "libft.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdint.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <sys/mman.h>
+#include "../include/elf.h"
+#include "../include/manifest.h"
+#include "../include/packer.h"
+#include "../include/packer_internal.h"
 
+/* Forward declarations for external functions from other modules */
+extern void *mmap_file(const char *path, size_t *size);
 
-t_binary *load_binary(const char *path)
+/* Get current file position */
+static off_t get_file_pos(int fd)
 {
-    t_binary	*binary;
-    struct stat	st;
-
-    if (!path)
-        return (NULL);
-
-    binary = (t_binary *) malloc(sizeof(t_binary));
-    if (!binary)
-        return (NULL);
-
-    binary->mem = NULL;
-    binary->size = 0;
-    binary->fd = -1;
-    binary->elf_header = NULL;
-
-    binary->fd = open(path, O_RDONLY);
-    if (binary->fd == -1) {
-        perror("Error opening file");
-        free(binary);
-        return (NULL);
-    }
-
-    if (fstat(binary->fd, &st) == -1) {
-        perror("Error getting file stats");
-        close(binary->fd);
-        free(binary);
-        return (NULL);
-    }
-    
-    binary->size = st.st_size;
-
-    if (binary->size < sizeof(Elf64_Ehdr)) {
-        printf("Error: File too small to be a valid ELF64 binary\n");
-        close(binary->fd);
-        free(binary);
-        return (NULL);
-    }
-
-    binary->mem = mmap(NULL, binary->size, PROT_READ, MAP_PRIVATE, binary->fd, 0);
-    if (binary->mem == MAP_FAILED) {
-        perror("Error mapping file to memory");
-        close(binary->fd);
-        free(binary);
-        return (NULL);
-    }
-    return (binary);
+    return (lseek(fd, 0, SEEK_CUR));
 }
 
-void unload_binary(t_binary *binary)
+/* Default encryption algorithm - change this to switch algorithms */
+#define DEFAULT_ALGORITHM   CRYPTO_ALG_CHACHA20
+
+/* Write the complete packed executable */
+static int write_packed_executable(int out_fd,
+                                  const t_packer_layout *layout,
+                                  const t_stage_info *stage1,
+                                  const uint8_t *stage2_data,
+                                  size_t stage2_size,
+                                  const t_stage_info *guest,
+                                  uint64_t guest_entry,
+                                  t_crypto_algorithm alg,
+                                  const uint8_t *key,
+                                  const uint8_t *nonce,
+                                  int verbose,
+                                  int key_interactive)
 {
-    if (!binary)
-        return;
-    
-    if (binary->mem && binary->mem != MAP_FAILED) {
-        munmap(binary->mem, binary->size);
-    }
-    
-    if (binary->fd != -1) {
-        close(binary->fd);
-    }
-    
-    if (binary->elf_header) {
-        free(binary->elf_header);
-    }
-    
-    free(binary);
-}
+    /* Build and write ELF header */
+    t_elf64_ehdr ehdr;
+    uint64_t entry_point = layout->base_offset +
+                           ((t_elf64_ehdr *)stage1->data)->e_entry;
 
-/**
- * Validate ELF64 header and return a copy if valid
- */
-Elf64_Ehdr *validate_elf_64_header(char *mem, size_t size)
-{
-    Elf64_Ehdr *header_copy;
+    if (elf_build_header(&ehdr, layout, entry_point) < 0)
+        return (-1);
 
-    if (size < sizeof(Elf64_Ehdr))
-        return (NULL);
-    
-    header_copy = (Elf64_Ehdr *) malloc(sizeof(Elf64_Ehdr));
-    if (!header_copy)
-        return (NULL);
-    
-    ft_memcpy(header_copy, mem, sizeof(Elf64_Ehdr));
-    if (ft_memcmp(header_copy->e_ident, ELFMAG, SELFMAG) != 0)
-        fprintf(stderr, "Error: Invalid ELF magic number\n");
-    else if (header_copy->e_ident[EI_CLASS] != ELFCLASS64)
-        fprintf(stderr, "Error: Not a 64-bit ELF binary\n");
-    else if (header_copy->e_ident[EI_DATA] != ELFDATA2LSB)
-        fprintf(stderr, "Error: Only little-endian binaries are supported\n");
-    else if (header_copy->e_ident[EI_VERSION] != EV_CURRENT)
-        fprintf(stderr, "Error: Unsupported ELF version\n");
-    else if (header_copy->e_type != ET_EXEC && header_copy->e_type != ET_DYN)
-        fprintf(stderr, "Error: File is not an executable\n");
-    else if (header_copy->e_machine != EM_X86_64)
-        fprintf(stderr, "Error: Only x86-64 binaries are supported\n");
-	else
-		return (header_copy);
-	free(header_copy);
-	return (NULL);
-}
+    if (writer_write_all(out_fd, &ehdr, sizeof(ehdr)) < 0)
+        return (-1);
 
-int is_valid_elf64(t_binary *binary)
-{
-    if (!binary || !binary->mem)
-        return (0);
-    
-    binary->elf_header = validate_elf_64_header(binary->mem, binary->size);
-    return (binary->elf_header != NULL);
-}
-
-Elf64_Phdr *get_program_headers(t_binary *binary)
-{
-    if (!binary || !binary->elf_header)
-        return (NULL);
-    
-    if (binary->elf_header->e_phoff >= binary->size ||
-        binary->elf_header->e_phoff + (binary->elf_header->e_phnum * sizeof(Elf64_Phdr)) > binary->size) {
-        fprintf(stderr, "Error: Program headers outside file bounds\n");
-        return (NULL);
-    }
-    
-    return ((Elf64_Phdr *)((char *)binary->mem + binary->elf_header->e_phoff));
-}
-
-Elf64_Shdr *get_section_headers(t_binary *binary)
-{
-    if (!binary || !binary->elf_header)
-        return (NULL);
-    
-    if (binary->elf_header->e_shoff >= binary->size ||
-        binary->elf_header->e_shoff + (binary->elf_header->e_shnum * sizeof(Elf64_Shdr)) > binary->size) {
-        fprintf(stderr, "Error: Section headers outside file bounds\n");
-        return (NULL);
-    }
-    
-    return ((Elf64_Shdr *)((char *)binary->mem + binary->elf_header->e_shoff));
-}
-
-/**
- * Find the first loadable segment (PT_LOAD)
- */
-Elf64_Phdr *find_loadable_segment(t_binary *binary)
-{
-    Elf64_Phdr *phdrs;
-    int i;
-
-    phdrs = get_program_headers(binary);
+    /* Build and write program headers */
+    t_elf64_phdr *phdrs = malloc(layout->num_phdrs * sizeof(t_elf64_phdr));
     if (!phdrs)
-        return (NULL);
-    
-    for (i = 0; i < binary->elf_header->e_phnum; i++) {
-        if (phdrs[i].p_type == PT_LOAD) {
-            fprintf(stderr, "Found loadable segment: offset=0x%lx, vaddr=0x%lx, size=0x%lx\n",
-				phdrs[i].p_offset, phdrs[i].p_vaddr, phdrs[i].p_filesz);
-            return (&phdrs[i]);
+        return (-1);
+    memset(phdrs, 0, layout->num_phdrs * sizeof(t_elf64_phdr));
+
+    if (elf_build_phdrs(phdrs, layout, stage1, stage1->data) < 0) {
+        free(phdrs);
+        return (-1);
+    }
+
+    if (writer_write_all(out_fd, phdrs, layout->num_phdrs * sizeof(t_elf64_phdr)) < 0) {
+        free(phdrs);
+        return (-1);
+    }
+    free(phdrs);
+
+    /* Pad to first segment offset */
+    off_t current = get_file_pos(out_fd);
+    if (current < 0)
+        return (-1);
+    if (writer_pad_to(out_fd, current, layout->first_segment_offset) < 0)
+        return (-1);
+
+    /* Write stage1 binary */
+    if (writer_write_all(out_fd, stage1->data, stage1->size) < 0)
+        return (-1);
+    /* Pad to next page */
+    current = get_file_pos(out_fd);
+    if (current < 0)
+        return (-1);
+    size_t stage1_end = align_up(layout->first_segment_offset + stage1->size, 0x1000);
+    if (writer_pad_to(out_fd, current, stage1_end) < 0)
+        return (-1);
+
+    /* Write stage2 if present */
+    if (stage2_size > 0) {
+        if (writer_write_all(out_fd, stage2_data, stage2_size) < 0)
+            return (-1);
+        /* Pad to next page */
+        current = get_file_pos(out_fd);
+        if (current < 0)
+            return (-1);
+        size_t stage2_end = align_up(layout->stage2_offset + stage2_size, 0x1000);
+        if (writer_pad_to(out_fd, current, stage2_end) < 0)
+            return (-1);
+    }
+
+    /* Verify we're at guest offset */
+    current = get_file_pos(out_fd);
+    if ((t_elf64_off)current != layout->guest_offset) {
+        if (verbose) {
+            fprintf(stderr, "Warning: file position mismatch at guest: %zx vs expected %zx\n",
+                    (size_t)current, (size_t)layout->guest_offset);
         }
     }
-    
-    return (NULL);
+
+    /* Encrypt and write guest using generic crypto API */
+    t_crypto_state crypto_state;
+    if (crypto_init(&crypto_state, alg, key, nonce) < 0)
+        return (-1);
+
+    if (crypto_encrypt_stream(out_fd, &crypto_state, guest->data, guest->size) < 0) {
+        crypto_cleanup(&crypto_state);
+        return (-1);
+    }
+    crypto_cleanup(&crypto_state);
+
+    /* Pad to t_manifest offset */
+    current = get_file_pos(out_fd);
+    if (current < 0)
+        return (-1);
+    if (writer_pad_to(out_fd, current, layout->manifest_offset) < 0)
+        return (-1);
+
+    /* Write t_manifest */
+    const t_crypto_ops *ops = crypto_get_ops(alg);
+    t_manifest_params mparams = {
+        .guest_hull_start = guest->hull.start,
+        .guest_hull_end = guest->hull.end,
+        .guest_entry = guest_entry,
+        .guest_ehdr = (t_elf64_ehdr *)guest->data,
+        .key = key,
+        .nonce = nonce,
+        .key_interactive = key_interactive,
+        .algorithm = alg,
+        .key_size = ops ? ops->key_size : 0,
+        .nonce_size = ops ? ops->nonce_size : 0
+    };
+
+    if (manifest_write_complete(out_fd, layout, &mparams,
+                                guest->size, stage2_size) < 0)
+        return (-1);
+
+    /* Write end marker */
+    if (manifest_write_end_marker(out_fd, layout->manifest_offset) < 0)
+        return (-1);
+
+    return (0);
 }
 
-/**
- * Find section by name (simplified version without string table parsing)
- */
-Elf64_Shdr *find_section_by_name(t_binary *binary, const char *name)
+int packer_run(const char *input_path, const char *output_path, int verbose, int key_interactive)
 {
-    Elf64_Shdr *shdrs;
-    char *strtab;
-    int i;
+    /* Read stage1 binary (PIE shared object) */
+    size_t stage1_size;
+    uint8_t *stage1_data = utils_read_stage_file("stage1", &stage1_size);
+    if (!stage1_data) {
+        fprintf(stderr, "Failed to read stage1\n");
+        return (PACKER_ERROR);
+    }
 
-    if (!binary || !name)
-        return (NULL);
-    
-    shdrs = get_section_headers(binary);
-    if (!shdrs || binary->elf_header->e_shstrndx >= binary->elf_header->e_shnum)
-        return (NULL);
-    
-    // Get string table section
-    Elf64_Shdr *strtab_hdr = &shdrs[binary->elf_header->e_shstrndx];
-    if (strtab_hdr->sh_offset >= binary->size)
-        return (NULL);
-    
-    strtab = (char *)binary->mem + strtab_hdr->sh_offset;
-    
-    // Search for section by name
-    for (i = 0; i < binary->elf_header->e_shnum; i++) {
-        if (shdrs[i].sh_name < strtab_hdr->sh_size) {
-            char *section_name = strtab + shdrs[i].sh_name;
-            if (ft_strlen(section_name) == ft_strlen(name) &&
-                ft_memcmp(section_name, name, ft_strlen(name)) == 0) {
-                return (&shdrs[i]);
-            }
+    /* Verify stage1 is a valid ELF */
+    t_elf64_ehdr *stage1_ehdr = (t_elf64_ehdr *)stage1_data;
+    if (!elf_check_header(stage1_ehdr)) {
+        fprintf(stderr, "stage1 is not a valid ELF\n");
+        free(stage1_data);
+        return (PACKER_ERROR);
+    }
+    if (stage1_ehdr->e_type != ET_DYN) {
+        if (verbose) {
+            printf("Warning: stage1 is not ET_DYN (PIE). Relocations may fail.\n");
         }
     }
-    
-    return (NULL);
-}
 
-/**
- * Main packing function - loads and validates binary before packing
- */
-int pack_binary(const char *input_path, const char *output_path)
-{
-    t_binary *binary;
-    int result = -1;
-
-    (void)output_path;
-    
-    printf("Loading binary: %s\n", input_path);
-
-    binary = load_binary(input_path);
-    if (!binary) {
-        printf("Failed to load binary\n");
-        return (-1);
+    /* Memory-map guest ELF */
+    size_t guest_size;
+    uint8_t *guest_data = mmap_file(input_path, &guest_size);
+    if (!guest_data) {
+        fprintf(stderr, "Failed to mmap input file: %s\n", input_path);
+        free(stage1_data);
+        return (PACKER_ERROR);
     }
 
-    if (!is_valid_elf64(binary)) {
-        printf("Invalid ELF64 binary\n");
-        unload_binary(binary);
-        return (-1);
+    /* Validate guest ELF */
+    t_elf64_ehdr *guest_ehdr = (t_elf64_ehdr *)guest_data;
+    if (!elf_check_header(guest_ehdr)) {
+        fprintf(stderr, "Invalid ELF file\n");
+        goto cleanup;
     }
 
-    Elf64_Phdr *load_segment = find_loadable_segment(binary);
-    if (!load_segment) {
-        printf("No loadable segment found\n");
-        unload_binary(binary);
-        return (-1);
+    if (guest_ehdr->e_type != ET_EXEC && guest_ehdr->e_type != ET_DYN) {
+        fprintf(stderr, "Only ET_EXEC and ET_DYN files are supported\n");
+        goto cleanup;
     }
-    
-    Elf64_Shdr *text_section = find_section_by_name(binary, ".text");
-    if (text_section) {
-        printf("Found .text section: offset=0x%lx, size=0x%lx\n",
-				text_section->sh_offset, text_section->sh_size);
-    }
-    
-    printf("Binary validation complete. Ready for packing.\n");
 
-    result = 0;
-    
-    unload_binary(binary);
-    return (result);
+    /* Calculate convex hulls */
+    t_convex_hull guest_hull, stage1_hull;
+    if (hull_calc(guest_data, guest_size, &guest_hull) < 0) {
+        fprintf(stderr, "Failed to calculate guest convex hull\n");
+        goto cleanup;
+    }
+    if (hull_calc(stage1_data, stage1_size, &stage1_hull) < 0) {
+        fprintf(stderr, "Failed to calculate stage1 convex hull\n");
+        goto cleanup;
+    }
+
+    /* Determine base offset for relocation */
+    uint64_t base_offset;
+    if (guest_hull.start == 0) {
+        /* Guest is PIE - pick a safe address */
+        base_offset = 0x800000;
+        if (verbose) {
+            printf("Guest is PIE, using base offset 0x%lx\n",
+                   (unsigned long)base_offset);
+        }
+    } else {
+        /* Guest is non-PIE - must use its base address */
+        base_offset = guest_hull.start;
+        if (verbose) {
+            printf("Guest is non-PIE, relocating stage1 to 0x%lx\n",
+                   (unsigned long)base_offset);
+        }
+    }
+
+    /* Check if stage1 will fit */
+    uint64_t stage1_new_start = base_offset + stage1_hull.start;
+    uint64_t stage1_new_end = base_offset + stage1_hull.end;
+
+    if (verbose) {
+        printf("Stage1 will be at 0x%lx - 0x%lx\n",
+               (unsigned long)stage1_new_start, (unsigned long)stage1_new_end);
+    }
+
+    /* Apply relocations to stage1 */
+    if (relocations_apply(stage1_data, stage1_size, base_offset) < 0) {
+        fprintf(stderr, "Failed to apply relocations\n");
+        goto cleanup;
+    }
+
+    /* Read stage2 binary */
+    size_t stage2_size = 0;
+    uint8_t *stage2_data = utils_read_stage_file("stage2", &stage2_size);
+    if (!stage2_data) {
+        printf("Warning: Failed to read stage2, "
+               "stage2 won't be available\n");
+    } else {
+        if (verbose) {
+            printf("Stage2: %zu bytes\n", stage2_size);
+        }
+    }
+
+    /* Select encryption algorithm */
+    t_crypto_algorithm alg = DEFAULT_ALGORITHM;
+    const t_crypto_ops *crypto_ops = crypto_get_ops(alg);
+    if (!crypto_ops) {
+        fprintf(stderr, "Failed to get crypto operations for algorithm %d\n", alg);
+        goto cleanup;
+    }
+
+    /* Generate encryption key and nonce */
+    uint8_t key[CRYPTO_MAX_KEY_SIZE];
+    uint8_t nonce[CRYPTO_MAX_NONCE_SIZE];
+
+    if (crypto_random_key(alg, key) < 0) {
+        fprintf(stderr, "Failed to generate encryption key\n");
+        goto cleanup;
+    }
+    if (crypto_random_nonce(alg, nonce) < 0) {
+        fprintf(stderr, "Failed to generate encryption nonce\n");
+        goto cleanup;
+    }
+
+    if (verbose) {
+        printf("Will encrypt guest: %zu bytes (%s, streaming)\n",
+               guest_size, crypto_ops->name);
+    }
+
+    /* Create output file */
+    int out_fd = open(output_path, O_WRONLY | O_CREAT | O_TRUNC, 0755);
+    if (out_fd < 0) {
+        perror("open");
+        goto cleanup;
+    }
+
+    /* Prepare stage info structures for layout calculation */
+    t_stage_info stage1_info = {
+        .data = stage1_data,
+        .size = stage1_size,
+        .hull = stage1_hull
+    };
+    t_stage_info guest_info = {
+        .data = guest_data,
+        .size = guest_size,
+        .hull = guest_hull
+    };
+
+    /* Calculate layout */
+    t_packer_layout layout;
+    if (layout_calc(&layout, &stage1_info, &guest_info, base_offset, stage2_size) < 0) {
+        fprintf(stderr, "Failed to calculate layout\n");
+        close(out_fd);
+        goto cleanup;
+    }
+
+    /* Write packed executable */
+    if (write_packed_executable(out_fd, &layout,
+                                 &stage1_info,
+                                 stage2_data, stage2_size,
+                                 &guest_info,
+                                 guest_ehdr->e_entry,
+                                 alg, key, nonce, verbose, key_interactive) < 0) {
+        fprintf(stderr, "Failed to write packed executable\n");
+        close(out_fd);
+        goto cleanup;
+    }
+
+    close(out_fd);
+
+    /* Success output */
+    if (verbose) {
+        printf("Packed executable created: %s\n", output_path);
+        printf("Entry point: 0x%lx (relocated stage1)\n",
+               (unsigned long)(base_offset + stage1_ehdr->e_entry));
+        printf("Stage1 at: 0x%lx - 0x%lx\n",
+               (unsigned long)stage1_new_start, (unsigned long)stage1_new_end);
+        if (stage2_size > 0) {
+            printf("Stage2 at: offset 0x%lx, len %zu\n",
+                   (unsigned long)layout.stage2_offset, stage2_size);
+        }
+        printf("Guest offset: 0x%lx, len %zu\n",
+               (unsigned long)layout.guest_offset, guest_info.size);
+    }
+
+    /* Display the encryption key */
+    if (key_interactive) {
+        printf("Interactive mode - key NOT stored in binary\n");
+        printf("Set WOODY_KEY environment variable or provide via stdin\n");
+        printf("key_value: ");
+    } else {
+        printf("key_value: ");
+    }
+    for (size_t i = 0; i < crypto_ops->key_size; i++) {
+        printf("%02x", key[i]);
+    }
+    printf("\n");
+
+    free(stage1_data);
+    free(stage2_data);
+    munmap(guest_data, guest_size);
+
+    return (PACKER_OK);
+
+cleanup:
+    free(stage1_data);
+    free(stage2_data);
+    munmap(guest_data, guest_size);
+    return (PACKER_ERROR);
 }
