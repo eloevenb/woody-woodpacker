@@ -1,6 +1,5 @@
 #include "../include/libft.h"
 
-/* Simple struct for fstat - minimal version */
 struct stat_buf {
     unsigned long   st_dev;
     unsigned long   st_ino;
@@ -82,8 +81,6 @@ void *elf_map(const char *path, size_t *size) {
     if (size)
         *size = f.size;
 
-    /* Keep fd open since we need the mapping */
-    /* Caller must munmap when done */
     sys_close(f.fd);
     return (data);
 }

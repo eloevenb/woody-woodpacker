@@ -1,24 +1,13 @@
-/* ============================================================================
- * Crypto Abstraction Layer - Core Implementation
+/* Crypto Abstraction Layer - Core Implementation
  *
  * This module implements the high-level crypto API and algorithm registry.
  * New algorithms are registered in the g_crypto_registry table.
- *
- * To add a new algorithm:
- *   1. Implement the t_crypto_ops interface for your algorithm
- *   2. Add an extern declaration for your ops structure
- *   3. Add a pointer to your ops in g_crypto_registry
- *   4. Add the algorithm identifier to crypto_algorithm enum in crypto.h
- * ============================================================================ */
+ */
 
 #include <string.h>
 #include <stdlib.h>
 #include "../../include/crypto.h"
 #include "../../include/packer_internal.h"
-
-/* ============================================================================
- * Algorithm Registry
- * ============================================================================ */
 
 /* Forward declarations for algorithm implementations */
 extern const t_crypto_ops g_chacha20_ops;
@@ -69,10 +58,6 @@ static const t_crypto_ops *g_crypto_registry[CRYPTO_ALG_COUNT] = {
     [CRYPTO_ALG_NONE]     = &g_passthrough_ops,
 };
 
-/* ============================================================================
- * Algorithm Lookup Functions
- * ============================================================================ */
-
 const t_crypto_ops *crypto_get_ops(t_crypto_algorithm alg)
 {
     if (alg < 0 || alg >= CRYPTO_ALG_COUNT)
@@ -106,12 +91,7 @@ int crypto_alg_is_valid(t_crypto_algorithm alg)
     return (alg >= 0 && alg < CRYPTO_ALG_COUNT && g_crypto_registry[alg] != NULL);
 }
 
-/* ============================================================================
- * Streaming Encryption API Implementation
- * ============================================================================ */
-
-/* Context size for each algorithm - must match algorithm-specific ctx structs */
-#define CHACHA20_CTX_SIZE   sizeof(void *) /* Actually sizeof(t_chacha20_crypto_ctx) */
+#define CHACHA20_CTX_SIZE   sizeof(void *)
 
 static size_t get_context_size(t_crypto_algorithm alg)
 {
@@ -138,7 +118,6 @@ int crypto_init(t_crypto_state *state, t_crypto_algorithm alg,
     state->alg = alg;
     state->ops = ops;
 
-    /* Allocate algorithm-specific context if needed */
     size_t ctx_size = get_context_size(alg);
     if (ctx_size > 0) {
         state->ctx = malloc(ctx_size);
@@ -147,7 +126,6 @@ int crypto_init(t_crypto_state *state, t_crypto_algorithm alg,
         memset(state->ctx, 0, ctx_size);
     }
 
-    /* Initialize the algorithm context */
     if (ops->init && ops->init(state->ctx, key, nonce, 0) < 0) {
         free(state->ctx);
         state->ctx = NULL;
@@ -172,18 +150,14 @@ int crypto_encrypt_stream(int fd, t_crypto_state *state,
     size_t offset = 0;
 
     while (remaining > 0) {
-        /* Determine chunk size */
         size_t to_encrypt = remaining > CRYPTO_CHUNK_SIZE
             ? CRYPTO_CHUNK_SIZE
             : remaining;
 
-        /* Copy to local buffer */
         memcpy(state->chunk, data + offset, to_encrypt);
 
-        /* Encrypt this chunk */
         state->ops->crypt(state->ctx, state->chunk, to_encrypt);
 
-        /* Write encrypted chunk */
         if (writer_write_all(fd, state->chunk, to_encrypt) < 0)
             return (-1);
 
@@ -194,10 +168,6 @@ int crypto_encrypt_stream(int fd, t_crypto_state *state,
     return (0);
 }
 
-/* ============================================================================
- * One-Shot Decryption API Implementation
- * ============================================================================ */
-
 void crypto_decrypt(uint8_t *data, size_t len, t_crypto_algorithm alg,
                     const uint8_t *key, const uint8_t *nonce, uint64_t counter)
 {
@@ -205,16 +175,10 @@ void crypto_decrypt(uint8_t *data, size_t len, t_crypto_algorithm alg,
     if (!ops || !ops->init || !ops->crypt)
         return;
 
-    /* Allocate temporary context on stack or heap depending on size */
     size_t ctx_size = get_context_size(alg);
-    if (ctx_size == 0) {
-        /* No context needed (passthrough) */
+    if (ctx_size == 0)
         return;
-    }
 
-    /* Use alloca for small contexts, malloc for larger ones
-     * Since alloca is non-standard, we'll use a fixed-size buffer for common
-     * algorithms and malloc for anything larger */
     void *ctx;
     uint8_t stack_ctx[512];
 
@@ -235,10 +199,6 @@ void crypto_decrypt(uint8_t *data, size_t len, t_crypto_algorithm alg,
     if (ctx != stack_ctx)
         free(ctx);
 }
-
-/* ============================================================================
- * Key/Nonce Generation API Implementation
- * ============================================================================ */
 
 int crypto_random_key(t_crypto_algorithm alg, uint8_t *key)
 {

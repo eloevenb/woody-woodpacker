@@ -1,44 +1,26 @@
-/* ============================================================================
- * ELF Builder Module
+/* ELF Builder Module
  *
  * This module constructs the ELF header and program headers for the output file.
  * It only builds the data structures - actual writing is handled by writer.c
- *
- * Responsibilities:
- *   - Build ELF64_Ehdr with correct values
- *   - Build program headers (PHDR, Stage1 LOAD, BRK, GNU_STACK)
- *   - Pure computation, no I/O
- * ============================================================================ */
+ */
 
 #include <string.h>
 #include "../../include/packer_internal.h"
 
-/* Build the output ELF header
- *
- * Creates a standard ELF64 executable header with:
- *   - ET_EXEC type (not PIE - we control the load address)
- *   - Entry point pointing to relocated stage1
- *   - No section headers (stripped)
- *
- * Test cases:
- *   - Verify e_ident magic bytes
- *   - Verify e_type = ET_EXEC
- *   - Verify e_entry = base_offset + stage1_entry
- */
+/* Build the output ELF header */
 int elf_build_header(t_elf64_ehdr *ehdr,
                      const t_packer_layout *layout,
                      uint64_t entry_point)
 {
     memset(ehdr, 0, sizeof(t_elf64_ehdr));
 
-    /* e_ident - ELF identification */
     ehdr->e_ident[0] = 0x7f;
     ehdr->e_ident[1] = 'E';
     ehdr->e_ident[2] = 'L';
     ehdr->e_ident[3] = 'F';
     ehdr->e_ident[4] = ELFCLASS64;
     ehdr->e_ident[5] = ELFDATA2LSB;
-    ehdr->e_ident[6] = 1;           /* ELF version */
+    ehdr->e_ident[6] = 1;
     ehdr->e_ident[7] = ELFOSABI_SYSV;
 
     ehdr->e_type = ET_EXEC;
@@ -46,7 +28,7 @@ int elf_build_header(t_elf64_ehdr *ehdr,
     ehdr->e_version = 1;
     ehdr->e_entry = entry_point;
     ehdr->e_phoff = layout->phdr_offset;
-    ehdr->e_shoff = 0;              /* No section headers */
+    ehdr->e_shoff = 0;
     ehdr->e_flags = 0;
     ehdr->e_ehsize = sizeof(t_elf64_ehdr);
     ehdr->e_phentsize = sizeof(t_elf64_phdr);
@@ -58,11 +40,7 @@ int elf_build_header(t_elf64_ehdr *ehdr,
     return (0);
 }
 
-/* Build the PT_PHDR program header
- *
- * This segment tells the loader where the program header table is located.
- * It's used by the dynamic linker.
- */
+/* Build the PT_PHDR program header */
 static void elf_build_phdr_phdr(t_elf64_phdr *phdr, const t_packer_layout *layout)
 {
     memset(phdr, 0, sizeof(t_elf64_phdr));
@@ -76,11 +54,7 @@ static void elf_build_phdr_phdr(t_elf64_phdr *phdr, const t_packer_layout *layou
     phdr->p_align = 8;
 }
 
-/* Build a PT_LOAD program header for a stage1 segment
- *
- * Translates the original stage1 segment to its new location
- * in the output file and at the new base address.
- */
+/* Build a PT_LOAD program header for a stage1 segment */
 static void elf_build_stage1_load_phdr(t_elf64_phdr *phdr,
                                        const t_elf64_phdr *orig_phdr,
                                        const t_packer_layout *layout)
@@ -96,11 +70,7 @@ static void elf_build_stage1_load_phdr(t_elf64_phdr *phdr,
     phdr->p_align = 0x1000;
 }
 
-/* Build the BRK extension segment program header
- *
- * This PT_LOAD segment with no file backing extends the memory region
- * if the guest needs more memory than stage1 provides.
- */
+/* Build the BRK extension segment program header */
 static void elf_build_brk_phdr(t_elf64_phdr *phdr, const t_packer_layout *layout)
 {
     memset(phdr, 0, sizeof(t_elf64_phdr));
@@ -114,11 +84,7 @@ static void elf_build_brk_phdr(t_elf64_phdr *phdr, const t_packer_layout *layout
     phdr->p_align = 0x1000;
 }
 
-/* Build the GNU_STACK program header
- *
- * This tells the loader the stack should be readable/writable but not executable.
- * Modern security feature.
- */
+/* Build the GNU_STACK program header */
 static void elf_build_stack_phdr(t_elf64_phdr *phdr)
 {
     memset(phdr, 0, sizeof(t_elf64_phdr));
@@ -132,16 +98,7 @@ static void elf_build_stack_phdr(t_elf64_phdr *phdr)
     phdr->p_align = 0x10;
 }
 
-/* Build all program headers
- *
- * Constructs the complete program header table:
- *   1. PT_PHDR - Program header table itself
- *   2. PT_LOAD segments for each stage1 LOAD segment
- *   3. PT_LOAD (brk extension) - optional, if guest needs more memory
- *   4. PT_GNU_STACK - Stack permissions
- *
- * The phdrs array must be pre-allocated with layout->num_phdrs elements.
- */
+/* Build all program headers */
 int elf_build_phdrs(t_elf64_phdr *phdrs,
                     const t_packer_layout *layout,
                     const t_stage_info *stage1,
@@ -149,10 +106,8 @@ int elf_build_phdrs(t_elf64_phdr *phdrs,
 {
     int phdr_idx = 0;
 
-    /* 1. PHDR segment */
     elf_build_phdr_phdr(&phdrs[phdr_idx++], layout);
 
-    /* 2. Stage1 LOAD segments */
     t_elf64_ehdr *stage1_ehdr = (t_elf64_ehdr *)stage1->data;
     t_elf64_phdr *stage1_phdr = (t_elf64_phdr *)(stage1_raw + stage1_ehdr->e_phoff);
 
@@ -162,15 +117,12 @@ int elf_build_phdrs(t_elf64_phdr *phdrs,
         }
     }
 
-    /* 3. Brk alignment segment (if needed) */
     if (layout->need_brk_phdr) {
         elf_build_brk_phdr(&phdrs[phdr_idx++], layout);
     }
 
-    /* 4. GNU_STACK segment */
     elf_build_stack_phdr(&phdrs[phdr_idx++]);
 
-    /* Sanity check */
     if (phdr_idx != layout->num_phdrs)
         return (-1);
 

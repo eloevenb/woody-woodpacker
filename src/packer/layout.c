@@ -1,28 +1,12 @@
-/* ============================================================================
- * Layout Module
+/* Layout Module
  *
  * This module handles all calculations for the output file structure.
  * It is pure computation - no I/O, no side effects, fully testable.
- *
- * Responsibilities:
- *   - Calculate convex hull (memory region spanning LOAD segments)
- *   - Calculate file offsets for each component
- *   - Determine if brk extension segment is needed
- * ============================================================================ */
+ */
 
 #include "../../include/packer_internal.h"
 
-/* Calculate convex hull from ELF LOAD segments
- *
- * The convex hull is the memory region spanning all PT_LOAD segments.
- * This tells us the minimum and maximum virtual addresses used by the binary.
- *
- * Test cases:
- *   - Empty ELF (too small) -> returns -1
- *   - ELF with no LOAD segments -> returns -1
- *   - Single LOAD segment -> hull = segment range
- *   - Multiple LOAD segments -> hull = min(start) to max(end)
- */
+/* Calculate convex hull from ELF LOAD segments */
 int hull_calc(const uint8_t *data, size_t size, t_convex_hull *hull)
 {
     if (size < sizeof(t_elf64_ehdr))
@@ -55,10 +39,7 @@ int hull_calc(const uint8_t *data, size_t size, t_convex_hull *hull)
     return (found ? 0 : -1);
 }
 
-/* Count number of LOAD segments in an ELF
- *
- * This is needed to know how many program headers to allocate for stage1.
- */
+/* Count number of LOAD segments in an ELF */
 int hull_count_load_segments(const uint8_t *data, size_t size)
 {
     if (size < sizeof(t_elf64_ehdr))
@@ -82,35 +63,17 @@ int hull_count_load_segments(const uint8_t *data, size_t size)
     return (count);
 }
 
-/* Calculate all file offsets and memory layout
- *
- * This is the core layout calculation. It determines where each component
- * will be placed in the output file and what memory addresses they'll use.
- *
- * Layout structure:
- *   [ELF Header][Program Headers][padding]
- *   [Stage1 binary][padding]
- *   [Stage2 binary (optional)][padding]
- *   [Encrypted Guest][padding]
- *   [t_manifest][End Marker]
- *
- * Test cases:
- *   - PIE guest (hull.start == 0) -> base_offset = 0x800000
- *   - Non-PIE guest -> base_offset = guest_hull.start
- *   - stage2_size == 0 -> stage2 not included in layout
- */
+/* Calculate all file offsets and memory layout */
 int layout_calc(t_packer_layout *layout,
                 const t_stage_info *stage1,
                 const t_stage_info *guest,
                 uint64_t base_offset,
                 size_t stage2_size)
 {
-    /* Count stage1 LOAD segments */
     layout->stage1_load_count = hull_count_load_segments(stage1->data, stage1->size);
     if (layout->stage1_load_count < 0)
         return (-1);
 
-    /* Calculate stage1 hull after relocation */
     layout->base_offset = base_offset;
     layout->stage1_hull_start = (uint64_t)-1;
     layout->stage1_hull_end = 0;
@@ -132,14 +95,11 @@ int layout_calc(t_packer_layout *layout,
     (void)layout->stage1_hull_start;
     uint64_t stage1_new_end = base_offset + layout->stage1_hull_end;
 
-    /* Calculate brk segment size - extends memory if guest needs more than stage1 */
     layout->stage1_aligned_end = align_up(stage1_new_end, 0x1000);
     layout->guest_aligned_end = align_up(guest->hull.end, 0x1000);
     layout->need_brk_phdr = (layout->guest_aligned_end > layout->stage1_aligned_end) ? 1 : 0;
 
-    /* Calculate file offsets */
     layout->phdr_offset = sizeof(t_elf64_ehdr);
-    /* PHDR + stage1 LOAD segments + optional BRK + GNU_STACK */
     layout->num_phdrs = 1 + layout->stage1_load_count + (layout->need_brk_phdr ? 1 : 0) + 1;
     layout->first_segment_offset = align_up(
         layout->phdr_offset + layout->num_phdrs * sizeof(t_elf64_phdr), 0x1000);

@@ -3,35 +3,28 @@
 
 #include <stdint.h>
 
-/* ELF header constants */
 #define ELFMAG          "\x7fELF"
 #define SELFMAG         4
 
-/* EI_CLASS */
 #define ELFCLASSNONE    0
 #define ELFCLASS32      1
 #define ELFCLASS64      2
 
-/* EI_DATA */
 #define ELFDATANONE     0
 #define ELFDATA2LSB     1
 #define ELFDATA2MSB     2
 
-/* EI_OSABI */
 #define ELFOSABI_SYSV   0
 
-/* e_type */
 #define ET_NONE         0
 #define ET_REL          1
 #define ET_EXEC         2
 #define ET_DYN          3
 #define ET_CORE         4
 
-/* e_machine */
 #define EM_386          3
 #define EM_X86_64       62
 
-/* p_type */
 #define PT_NULL         0
 #define PT_LOAD         1
 #define PT_DYNAMIC      2
@@ -44,15 +37,12 @@
 #define PT_GNU_STACK    0x6474e551
 #define PT_GNU_RELRO    0x6474e552
 
-/* p_flags */
 #define PF_X            (1 << 0)
 #define PF_W            (1 << 1)
 #define PF_R            (1 << 2)
 
-/* Special section indexes */
 #define SHN_UNDEF       0
 
-/* sh_type */
 #define SHT_NULL        0
 #define SHT_PROGBITS    1
 #define SHT_SYMTAB      2
@@ -66,12 +56,10 @@
 #define SHT_SHLIB       10
 #define SHT_DYNSYM      11
 
-/* sh_flags */
 #define SHF_WRITE       (1 << 0)
 #define SHF_ALLOC       (1 << 1)
 #define SHF_EXECINSTR   (1 << 2)
 
-/* ELF typedefs */
 typedef uint64_t t_elf64_addr;
 typedef uint64_t t_elf64_off;
 typedef uint16_t t_elf64_half;
@@ -80,7 +68,6 @@ typedef int32_t  t_elf64_sword;
 typedef uint64_t t_elf64_xword;
 typedef int64_t  t_elf64_sxword;
 
-/* ELF64 header */
 typedef struct {
     unsigned char   e_ident[16];
     t_elf64_half      e_type;
@@ -98,7 +85,6 @@ typedef struct {
     t_elf64_half      e_shstrndx;
 } t_elf64_ehdr;
 
-/* Program header */
 typedef struct {
     t_elf64_word      p_type;
     t_elf64_word      p_flags;
@@ -110,7 +96,6 @@ typedef struct {
     t_elf64_xword     p_align;
 } t_elf64_phdr;
 
-/* Section header */
 typedef struct {
     t_elf64_word      sh_name;
     t_elf64_word      sh_type;
@@ -124,7 +109,6 @@ typedef struct {
     t_elf64_xword     sh_entsize;
 } t_elf64_shdr;
 
-/* Symbol table entry */
 typedef struct {
     t_elf64_word      st_name;
     unsigned char   st_info;
@@ -134,7 +118,6 @@ typedef struct {
     t_elf64_xword     st_size;
 } t_elf64_sym;
 
-/* Relocation entries */
 typedef struct {
     t_elf64_addr      r_offset;
     t_elf64_xword     r_info;
@@ -146,7 +129,6 @@ typedef struct {
     t_elf64_sxword    r_addend;
 } t_elf64_rela;
 
-/* Dynamic section entry */
 typedef struct {
     t_elf64_sxword    d_tag;
     union {
@@ -155,7 +137,6 @@ typedef struct {
     } d_un;
 } t_elf64_dyn;
 
-/* d_tag values */
 #define DT_NULL         0
 #define DT_NEEDED       1
 #define DT_PLTRELSZ     2
@@ -188,7 +169,6 @@ typedef struct {
 #define DT_RUNPATH      29
 #define DT_FLAGS        30
 
-/* ELF checks */
 static inline int elf_check_header(const t_elf64_ehdr *hdr) {
     if (hdr->e_ident[0] != 0x7f ||
         hdr->e_ident[1] != 'E' ||
@@ -202,24 +182,19 @@ static inline int elf_check_header(const t_elf64_ehdr *hdr) {
     return (1);
 }
 
-/* Check if program header is a load segment */
 static inline int phdr_is_load(const t_elf64_phdr *phdr) {
     return (phdr->p_type == PT_LOAD);
 }
 
-/* Get memory protection from program header flags */
 static inline int phdr_get_prot(const t_elf64_phdr *phdr) {
     int prot = 0;
-    if (phdr->p_flags & PF_R) prot |= 0x1;  /* PROT_READ */
-    if (phdr->p_flags & PF_W) prot |= 0x2;  /* PROT_WRITE */
-    if (phdr->p_flags & PF_X) prot |= 0x4;  /* PROT_EXEC */
+    if (phdr->p_flags & PF_R) prot |= 0x1;
+    if (phdr->p_flags & PF_W) prot |= 0x2;
+    if (phdr->p_flags & PF_X) prot |= 0x4;
     return (prot);
 }
 
-/* Program header size constant */
 #define ELF64_PHDR_SIZE 56
-
-/* ELF header size constant */
 #define ELF64_EHDR_SIZE 64
 
-#endif /* MINI_ELF_H */
+#endif

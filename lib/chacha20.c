@@ -1,5 +1,9 @@
 #include "../include/chacha20.h"
+
+/* Only include Linux syscall header on non-Windows builds */
+#ifndef __MINGW32__
 #include "../include/syscall.h"
+#endif
 
 /* RFC 8439 - ChaCha20 implementation
  * https://tools.ietf.org/html/rfc8439
@@ -144,7 +148,10 @@ void chacha20(uint8_t *data, size_t len, const uint8_t *key,
     chacha20_crypt(&ctx, data, len);
 }
 
-/* Simple entropy source: try rdrand, fall back to /dev/urandom */
+/* Simple entropy source: try rdrand, fall back to /dev/urandom (Linux only)
+ * Windows builds use different crypto APIs
+ */
+#ifndef __MINGW32__
 static int get_random_bytes(uint8_t *buf, size_t len)
 {
     int fd;
@@ -203,3 +210,17 @@ int chacha20_random_nonce(uint8_t *nonce)
 {
     return (get_random_bytes(nonce, CHACHA20_NONCE_SIZE));
 }
+#else /* __MINGW32__ - Windows stub implementations */
+/* Windows loaders don't use random key generation from this file */
+int chacha20_random_key(uint8_t *key)
+{
+    (void)key;
+    return (-1);  /* Not implemented for Windows build */
+}
+
+int chacha20_random_nonce(uint8_t *nonce)
+{
+    (void)nonce;
+    return (-1);  /* Not implemented for Windows build */
+}
+#endif /* __MINGW32__ */

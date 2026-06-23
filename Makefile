@@ -1,6 +1,10 @@
 NAME=woody-woodpacker
 CC = gcc
 
+# Detect if MinGW is available for Windows cross-compilation
+MINGW_CC = $(shell which x86_64-w64-mingw32-gcc 2>/dev/null || which i686-w64-mingw32-gcc 2>/dev/null || echo "")
+MINGW32_CC = $(shell which i686-w64-mingw32-gcc 2>/dev/null || echo "")
+
 # Common flags
 INCLUDES = -I$(PWD)/include
 
@@ -19,6 +23,19 @@ FREESTANDING_CFLAGS = -Wall -Wextra -Werror -O0 -fPIC -ffreestanding -fno-stack-
          -fno-asynchronous-unwind-tables -fomit-frame-pointer \
          -fno-ident -nostdlib -nostartfiles \
          $(INCLUDES)
+
+# Windows flags for MinGW cross-compilation
+WIN_CFLAGS = -Wall -Wextra -Werror -O0 -fPIC -nostdlib -nostartfiles \
+         -fno-stack-protector -fno-asynchronous-unwind-tables \
+         -fomit-frame-pointer -fno-ident \
+         -Wno-cast-function-type \
+         $(INCLUDES) -DWINDOWS
+
+WIN32_CFLAGS = -Wall -Wextra -Werror -O0 -fPIC -nostdlib -nostartfiles \
+         -fno-stack-protector -fno-asynchronous-unwind-tables \
+         -fomit-frame-pointer -fno-ident \
+         -Wno-cast-function-type \
+         $(INCLUDES) -DWINDOWS -DWIN32
 
 # Directories
 SRCDIR = src
@@ -49,22 +66,34 @@ PACKER_SRCS = $(SRCDIR)/main.c \
               $(SRCDIR)/packer.c \
               $(PACKERDIR)/layout.c \
               $(PACKERDIR)/elf_builder.c \
+              $(PACKERDIR)/pe_builder.c \
+              $(PACKERDIR)/pe_relocations.c \
               $(PACKERDIR)/writer.c \
               $(PACKERDIR)/manifest_writer.c \
               $(PACKERDIR)/relocations.c \
               $(PACKERDIR)/utils.c \
               $(PACKERDIR)/crypto.c \
-              $(PACKERDIR)/chacha20_crypto.c
+              $(PACKERDIR)/chacha20_crypto.c \
+              $(PACKERDIR)/format.c \
+              $(PACKERDIR)/format_utils.c \
+              $(PACKERDIR)/elf_format.c \
+              $(PACKERDIR)/pe_format.c
 PACKER_OBJS = $(OBJDIR)/packer_main.o \
               $(OBJDIR)/packer_packer.o \
               $(OBJDIR)/packer_mod_layout.o \
               $(OBJDIR)/packer_mod_elf_builder.o \
+              $(OBJDIR)/packer_mod_pe_builder.o \
+              $(OBJDIR)/packer_mod_pe_relocations.o \
               $(OBJDIR)/packer_mod_writer.o \
               $(OBJDIR)/packer_mod_manifest_writer.o \
               $(OBJDIR)/packer_mod_relocations.o \
               $(OBJDIR)/packer_mod_utils.o \
               $(OBJDIR)/packer_mod_crypto.o \
-              $(OBJDIR)/packer_mod_chacha20_crypto.o
+              $(OBJDIR)/packer_mod_chacha20_crypto.o \
+              $(OBJDIR)/packer_mod_format.o \
+              $(OBJDIR)/packer_mod_format_utils.o \
+              $(OBJDIR)/packer_mod_elf_format.o \
+              $(OBJDIR)/packer_mod_pe_format.o
 
 # Library sources needed by packer (compiled with normal libc flags)
 PACKER_LIB_SRCS = $(LIBDIR)/string.c \
@@ -89,10 +118,39 @@ STAGE2_SRCS = $(SRCDIR)/stage2.c \
 STAGE2_OBJS = $(OBJDIR)/stage2_stage2.o \
               $(OBJDIR)/stage2_stage2_crypto.o
 
+# Windows Stage1/Stage2 library sources (cross-compiled with MinGW)
+# Main entry points are in src/stage1_win.c and src/stage2_win.c
+# Helper functions are in lib/
+WIN_STAGE1_SRCS = $(SRCDIR)/stage1_win.c \
+                  $(LIBDIR)/stage1_win_utils.c \
+                  $(LIBDIR)/stage1_win_api.c \
+                  $(LIBDIR)/stage1_win_manifest.c \
+                  $(LIBDIR)/stage1_win_pe.c
+
+WIN_STAGE2_SRCS = $(SRCDIR)/stage2_win.c \
+                  $(LIBDIR)/stage2_win_utils.c \
+                  $(LIBDIR)/stage2_win_api.c \
+                  $(LIBDIR)/stage2_win_decrypt.c \
+                  $(LIBDIR)/stage2_win_pe.c \
+                  $(LIBDIR)/stage2_win_manifest.c
+
+# Windows library sources (minimal versions for Windows)
+WIN_LIB_SRCS = $(LIBDIR)/string.c \
+               $(LIBDIR)/chacha20.c
+
 # Targets
 TARGETS = $(BINDIR)/$(NAME) $(BINDIR)/stage1 $(BINDIR)/stage2
 
-.PHONY: all clean fclean re
+# Windows targets (if MinGW is available)
+ifneq ($(MINGW_CC),)
+TARGETS += $(BINDIR)/stage1_win.exe $(BINDIR)/stage2_win.dll
+endif
+
+# Windows 32-bit targets (if 32-bit MinGW is available)
+ifneq ($(MINGW32_CC),)
+TARGETS += $(BINDIR)/stage1_win32.exe $(BINDIR)/stage2_win32.dll
+endif
+
 
 all: $(OBJDIR) $(BINDIR) $(TARGETS)
 	@echo "Build complete"
@@ -160,6 +218,115 @@ $(BINDIR)/stage2: $(STAGE2_OBJS) $(LIB_OBJS)
 	@echo "Built stage2 (PIE executable)"
 	@file $@
 
+# ============================================================================
+# Windows Cross-Compilation Targets (MinGW)
+# ============================================================================
+
+# Windows object directories
+WIN_OBJDIR = $(OBJDIR)/win
+WIN32_OBJDIR = $(OBJDIR)/win32
+
+$(WIN_OBJDIR):
+	mkdir -p $(WIN_OBJDIR)
+
+$(WIN32_OBJDIR):
+	mkdir -p $(WIN32_OBJDIR)
+
+# Windows stage1 (64-bit PE executable) object files
+$(WIN_OBJDIR)/start_win.o: $(SRCDIR)/start_win.S | $(WIN_OBJDIR)
+	$(MINGW_CC) $(WIN_CFLAGS) -DSTAGE1 -c $< -o $@
+
+$(WIN_OBJDIR)/stage1_win.o: $(SRCDIR)/stage1_win.c | $(WIN_OBJDIR)
+	$(MINGW_CC) $(WIN_CFLAGS) -DSTAGE1 -c $< -o $@
+
+$(WIN_OBJDIR)/stage1_win_%.o: $(LIBDIR)/stage1_win_%.c | $(WIN_OBJDIR)
+	$(MINGW_CC) $(WIN_CFLAGS) -DSTAGE1 -c $< -o $@
+
+$(WIN_OBJDIR)/chacha20.o: $(LIBDIR)/chacha20.c | $(WIN_OBJDIR)
+	$(MINGW_CC) $(WIN_CFLAGS) -c $< -o $@
+
+# All stage1_win object files
+WIN_STAGE1_OBJS = $(WIN_OBJDIR)/start_win.o \
+                  $(WIN_OBJDIR)/stage1_win.o \
+                  $(WIN_OBJDIR)/stage1_win_utils.o \
+                  $(WIN_OBJDIR)/stage1_win_api.o \
+                  $(WIN_OBJDIR)/stage1_win_manifest.o \
+                  $(WIN_OBJDIR)/stage1_win_pe.o \
+                  $(WIN_OBJDIR)/chacha20.o
+
+$(BINDIR)/stage1_win.exe: $(WIN_STAGE1_OBJS)
+	$(MINGW_CC) -o $@ $^ -nostartfiles -nostdlib -mconsole -Wl,--subsystem,console,-eentry
+	@echo "Built stage1_win.exe (Windows 64-bit loader)"
+	@file $@ || echo "file command not available"
+
+# Windows stage2 (64-bit PE DLL) object files
+$(WIN_OBJDIR)/stage2_win.o: $(SRCDIR)/stage2_win.c | $(WIN_OBJDIR)
+	$(MINGW_CC) $(WIN_CFLAGS) -DSTAGE2 -c $< -o $@
+
+$(WIN_OBJDIR)/stage2_win_%.o: $(LIBDIR)/stage2_win_%.c | $(WIN_OBJDIR)
+	$(MINGW_CC) $(WIN_CFLAGS) -DSTAGE2 -c $< -o $@
+
+# All stage2_win object files
+WIN_STAGE2_OBJS = $(WIN_OBJDIR)/stage2_win.o \
+                  $(WIN_OBJDIR)/stage2_win_utils.o \
+                  $(WIN_OBJDIR)/stage2_win_api.o \
+                  $(WIN_OBJDIR)/stage2_win_decrypt.o \
+                  $(WIN_OBJDIR)/stage2_win_pe.o \
+                  $(WIN_OBJDIR)/stage2_win_manifest.o \
+                  $(WIN_OBJDIR)/chacha20.o
+
+$(BINDIR)/stage2_win.dll: $(WIN_STAGE2_OBJS)
+	$(MINGW_CC) -shared -o $@ $^ -nostartfiles -nostdlib -Wl,--subsystem,console,-estage2_entry
+	@echo "Built stage2_win.dll (Windows 64-bit stage2)"
+	@file $@ || echo "file command not available"
+
+# Windows stage1/2 (32-bit) build rules
+ifneq ($(MINGW32_CC),)
+
+$(WIN32_OBJDIR)/start_win.o: $(SRCDIR)/start_win.S | $(WIN32_OBJDIR)
+	$(MINGW32_CC) $(WIN32_CFLAGS) -DSTAGE1 -c $< -o $@
+
+$(WIN32_OBJDIR)/stage1_win32.o: $(SRCDIR)/stage1_win.c | $(WIN32_OBJDIR)
+	$(MINGW32_CC) $(WIN32_CFLAGS) -DSTAGE1 -c $< -o $@
+
+$(WIN32_OBJDIR)/stage1_win_%.o: $(LIBDIR)/stage1_win_%.c | $(WIN32_OBJDIR)
+	$(MINGW32_CC) $(WIN32_CFLAGS) -DSTAGE1 -c $< -o $@
+
+$(WIN32_OBJDIR)/chacha20.o: $(LIBDIR)/chacha20.c | $(WIN32_OBJDIR)
+	$(MINGW32_CC) $(WIN32_CFLAGS) -c $< -o $@
+
+# 32-bit stage1_win object files
+WIN32_STAGE1_OBJS = $(WIN32_OBJDIR)/start_win.o \
+                    $(WIN32_OBJDIR)/stage1_win32.o \
+                    $(WIN32_OBJDIR)/stage1_win_utils.o \
+                    $(WIN32_OBJDIR)/stage1_win_api.o \
+                    $(WIN32_OBJDIR)/stage1_win_manifest.o \
+                    $(WIN32_OBJDIR)/stage1_win_pe.o \
+                    $(WIN32_OBJDIR)/chacha20.o
+
+$(BINDIR)/stage1_win32.exe: $(WIN32_STAGE1_OBJS)
+	$(MINGW32_CC) -o $@ $^ -nostartfiles -nostdlib -mconsole -Wl,--subsystem,console,-e_entry
+	@echo "Built stage1_win32.exe (Windows 32-bit loader)"
+
+$(WIN32_OBJDIR)/stage2_win32.o: $(SRCDIR)/stage2_win.c | $(WIN32_OBJDIR)
+	$(MINGW32_CC) $(WIN32_CFLAGS) -DSTAGE2 -c $< -o $@
+
+$(WIN32_OBJDIR)/stage2_win_%.o: $(LIBDIR)/stage2_win_%.c | $(WIN32_OBJDIR)
+	$(MINGW32_CC) $(WIN32_CFLAGS) -DSTAGE2 -c $< -o $@
+
+# 32-bit stage2_win object files
+WIN32_STAGE2_OBJS = $(WIN32_OBJDIR)/stage2_win32.o \
+                    $(WIN32_OBJDIR)/stage2_win_utils.o \
+                    $(WIN32_OBJDIR)/stage2_win_api.o \
+                    $(WIN32_OBJDIR)/stage2_win_decrypt.o \
+                    $(WIN32_OBJDIR)/stage2_win_pe.o \
+                    $(WIN32_OBJDIR)/stage2_win_manifest.o \
+                    $(WIN32_OBJDIR)/chacha20.o
+
+$(BINDIR)/stage2_win32.dll: $(WIN32_STAGE2_OBJS)
+	$(MINGW32_CC) -shared -o $@ $^ -nostartfiles -nostdlib -Wl,--subsystem,console,-e_stage2_entry
+	@echo "Built stage2_win32.dll (Windows 32-bit stage2)"
+endif
 
 clean:
 	rm -rf $(OBJDIR)
