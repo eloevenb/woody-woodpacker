@@ -1,5 +1,12 @@
-#include "../include/loader.h"
-#include "../include/libft.h"
+#include <stddef.h>
+#include <stdint.h>
+
+#include "loader.h"
+#include "dynamic.h"
+#include "elf.h"
+#include "rela.h"
+#include "syscall.h"
+#include "libft_freestanding.h"
 
 int prot_from_phdr(const t_elf64_phdr *ph) {
     int prot = 0;
@@ -348,7 +355,7 @@ extern void loader_launch_asm(void *stack_top, void *entry_point);
 /* Launch the loaded executable - does not return */
 __attribute__((noreturn))
 void loader_launch(void *stack_top, t_elf64_addr entry_point) {
-    print("....WOODY....\n");
+    ft_puts("....WOODY....\n", STDOUT_FILENO);
     loader_launch_asm(stack_top, (void *)entry_point);
 
     __builtin_unreachable();

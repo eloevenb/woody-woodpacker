@@ -1,4 +1,7 @@
-#include "../include/libft.h"
+#include <stddef.h>
+
+#include "woody_utils.h"
+#include "syscall.h"
 
 struct	stat_buf {
 	unsigned long	st_dev;
@@ -73,23 +76,4 @@ int	file_map(t_file *f, int prot)
 size_t	file_write(t_file *f, const void *buf, size_t count)
 {
 	return (sys_write(f->fd, buf, count));
-}
-
-void	*elf_map(const char *path, size_t *size)
-{
-	t_file	f;
-	void	*data;
-
-	if (file_open(&f, path, O_RDONLY) < 0)
-		return (NULL);
-	if (file_map(&f, PROT_READ) < 0)
-	{
-		file_close(&f);
-		return (NULL);
-	}
-	data = f.map;
-	if (size)
-		*size = f.size;
-	sys_close(f.fd);
-	return (data);
 }

@@ -1,4 +1,6 @@
-#include "../include/libft.h"
+#include <stddef.h>
+
+#include "woody_utils.h"
 
 typedef struct block {
 	size_t		size;
@@ -73,29 +75,3 @@ void	ft_free(void *ptr)
 	}
 }
 
-void	*ft_realloc(void *ptr, size_t size)
-{
-	block_t	*b;
-	void	*new_ptr;
-	size_t	copy_size;
-
-	if (!ptr)
-		return (ft_malloc(size));
-	if (size == 0)
-	{
-		ft_free(ptr);
-		return (NULL);
-	}
-	new_ptr = ft_malloc(size);
-	if (new_ptr)
-	{
-		b = (block_t *)((char *)ptr - BLOCK_SIZE);
-		if (b->size < size)
-			copy_size = b->size;
-		else
-			copy_size = size;
-		ft_memcpy(new_ptr, ptr, copy_size);
-		ft_free(ptr);
-	}
-	return (new_ptr);
-}

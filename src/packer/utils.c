@@ -14,12 +14,13 @@
  * freestanding file.c used by stage1/stage2).
  * ============================================================================ */
 
+#include <linux/limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 #include <limits.h>
-#include "../../include/packer.h"
+#include "packer.h"
 
 /* Forward declaration - read_file is in lib/file_libc.c */
 extern void *read_file(const char *path, size_t *size);

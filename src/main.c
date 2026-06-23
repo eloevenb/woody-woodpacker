@@ -13,8 +13,8 @@
  * ============================================================================ */
 
 #include <stdio.h>
-#include "../include/packer.h"
-#include "../libarg/libarg.h"
+#include "packer.h"
+#include "libarg/libarg.h"
 
 
 /* ============================================================================

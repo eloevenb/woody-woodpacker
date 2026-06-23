@@ -18,11 +18,13 @@
  *   R_X86_64_JUMP_SLOT: PLT jump slot (S)
  * ============================================================================ */
 
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-#include "../../include/packer_internal.h"
-#include "../../include/rela.h"
-#include "../../include/dynamic.h"
+#include "elf.h"
+#include "packer_internal.h"
+#include "rela.h"
+#include "dynamic.h"
 
 /* Apply a single relocation
  *

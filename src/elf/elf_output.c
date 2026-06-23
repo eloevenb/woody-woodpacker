@@ -13,10 +13,11 @@
 #include <sys/mman.h>
 #include <sys/stat.h>
 
-#include "../../include/format.h"
-#include "../../include/packer_internal.h"
-#include "../../include/crypto.h"
-#include "../../include/elf.h"
+#include "format.h"
+#include "packer.h"
+#include "packer_internal.h"
+#include "crypto.h"
+#include "elf.h"
  
 int write_elf_output(int out_fd,
                      const t_packer_layout *layout,

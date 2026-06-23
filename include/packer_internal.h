@@ -14,7 +14,6 @@ typedef struct {
     uint64_t end;
 } t_convex_hull;
 
-int hull_calc(const uint8_t *data, size_t size, t_convex_hull *hull);
 int hull_count_load_segments(const uint8_t *data, size_t size);
 
 typedef struct {

@@ -1,6 +1,9 @@
-#include "../../include/pe_builder.h"
-#include "../../include/crypto.h"
+#include <stdint.h>
 #include <stdio.h>
+
+#include "packer_internal.h"
+#include "pe_builder.h"
+#include "crypto.h"
 
 /* Write and encrypt PE guest to the output file descriptor */
 int write_pe_guest(int out_fd,

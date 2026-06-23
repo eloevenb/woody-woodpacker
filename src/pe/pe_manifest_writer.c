@@ -1,8 +1,12 @@
-#include "../../include/packer_internal.h"
-#include "../../include/manifest.h"
-#include "../../include/chacha20.h"
-#include "../../include/libft.h"
-#include "../../include/pe_builder.h"
+#include <stddef.h>
+#include <stdint.h>
+#include <unistd.h>
+
+#include "packer_internal.h"
+#include "manifest.h"
+#include "chacha20.h"
+#include "libft.h"
+#include "pe_builder.h"
 
 /* Write the manifest to the PE output file descriptor (at the end of the file) */
 int write_pe_manifest(int out_fd,

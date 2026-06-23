@@ -5,11 +5,12 @@
  * for Windows output files.
  */
 
+#include <stdint.h>
 #include <string.h>
 #include <stdio.h>
-#include "../../include/packer_internal.h"
-#include "../../include/pe.h"
-#include "../../include/libft.h"
+#include "packer_internal.h"
+#include "pe.h"
+#include "libft.h"
 
 static void	pe_build_dos_header(t_pe_dos_header *dos)
 {
@@ -293,18 +294,6 @@ int	pe_build_header_pe64(uint8_t *buf, size_t buf_size,
 	if (actual_sections != num_sections)
 		return (-1);
 	return ((int)header_size);
-}
-
-int	pe_calc_header_size(int num_sections)
-{
-	size_t	header_size;
-
-	header_size = sizeof(t_pe_dos_header) +
-		sizeof(uint32_t) +
-		sizeof(t_pe_coff_header) +
-		sizeof(t_pe64_optional_header) +
-		(num_sections * sizeof(t_pe_section_header));
-	return ((int)((header_size + 0x1FF) & ~0x1FF));
 }
 
 void	pe_set_import_directory(t_pe_data_directory *dd,

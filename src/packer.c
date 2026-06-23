@@ -15,13 +15,10 @@
 #include <sys/stat.h>
 #include <errno.h>
 
-#include "../include/packer.h"
-#include "../include/format.h"
-#include "../include/packer_internal.h"
-#include "../include/manifest.h"
-#include "../include/crypto.h"
-#include "../include/chacha20.h"
-#include "../include/pe.h"
+#include "packer.h"
+#include "format.h"
+#include "packer_internal.h"
+#include "chacha20.h"
 
 typedef struct {
     t_format_type format_type;

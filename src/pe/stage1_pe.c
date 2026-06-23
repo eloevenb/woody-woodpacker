@@ -10,7 +10,8 @@
 
 #include <stdint.h>
 #include <stddef.h>
-#include "../../include/stage_win_internal.h"
+#include "stage_win_internal.h"
+#include "win_types.h"
 
 /**
  * Entry point called from pe/start_pe.S.
@@ -71,6 +72,7 @@ void entry_main(void) {
 
     size_t stage2_size = manifest.stage2.len;
 
+    // Loading and jumping to stage2 (out of the hull, so we won't interfere with the decrypted guest)
     t_loaded_stage2 loaded;
     if (!load_stage2(stage2_data, stage2_size, &loaded)) {
         g_VirtualFree(stage2_data, 0, MEM_RELEASE);

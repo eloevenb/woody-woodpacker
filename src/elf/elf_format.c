@@ -6,10 +6,11 @@
 
 #include <string.h>
 #include <stdlib.h>
-#include "../../include/format.h"
-#include "../../include/elf.h"
-#include "../../include/packer_internal.h"
-#include "../../include/libft.h"
+#include <stdint.h>
+#include "format.h"
+#include "elf.h"
+#include "packer_internal.h"
+#include "libft.h"
 
 typedef struct s_elf64_context
 {

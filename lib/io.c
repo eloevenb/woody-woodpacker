@@ -14,10 +14,14 @@
  *   - EINTR handling could be added for robustness
  * ============================================================================ */
 
+#include <stdio.h>
+#include <stdint.h>
 #include <string.h>
 #include <errno.h>
-#include "../include/io.h"
-#include "../include/packer_internal.h"
+#include <unistd.h>
+
+#include "io.h"
+#include "packer_internal.h"
 
 /* Get current file position */
 off_t file_pos_get(int fd)

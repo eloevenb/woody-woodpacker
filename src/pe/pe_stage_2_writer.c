@@ -1,4 +1,9 @@
-#include "../../include/pe_builder.h"
+#include <stddef.h>
+#include <stdint.h>
+#include <unistd.h>
+
+#include "packer_internal.h"
+#include "pe_builder.h"
 
 int write_pe_stage2(int out_fd,
 	const uint8_t *stage2_data,

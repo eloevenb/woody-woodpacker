@@ -13,11 +13,16 @@
  * executable's memory layout (and thus the correct brk).
  */
 
-#include "../../include/libft.h"
-#include "../../include/elf.h"
-#include "../../include/manifest.h"
-#include "../../include/loader.h"
-#include "../../include/chacha20.h"
+#include "syscall.h"
+#include "woody_utils.h"
+#include "elf.h"
+#include "manifest.h"
+#include "loader.h"
+#include "chacha20.h"
+#include <stddef.h>
+#include <stdint.h>
+#include <unistd.h>
+#include "libft_freestanding.h"
 
 /* Entry point called from stage1
  * stack_top: the original stack pointer from when the packed executable started

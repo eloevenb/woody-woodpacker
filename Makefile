@@ -5,6 +5,11 @@ CC = gcc
 MINGW_CC = $(shell which x86_64-w64-mingw32-gcc 2>/dev/null || which i686-w64-mingw32-gcc 2>/dev/null || echo "")
 MINGW32_CC = $(shell which i686-w64-mingw32-gcc 2>/dev/null || echo "")
 
+# libft configuration
+LIBFT_PATH = libft
+LIBFT = $(LIBFT_PATH)/libft.a
+LIBFT_FREE = $(LIBFT_PATH)/libft_freestanding.a
+
 # Common flags
 INCLUDES = -I$(PWD)/include
 
@@ -16,26 +21,26 @@ LIBARG_SRCS = $(LIBARG_PATH)/src/ft_arg_init.c \
               $(LIBARG_PATH)/src/ft_arg_free.c \
               $(LIBARG_PATH)/src/ft_arg_help.c \
               $(LIBARG_PATH)/src/ft_arg_internal.c
-PACKER_CFLAGS = -Wall -Wextra -Werror -O0 $(INCLUDES) -I.
+PACKER_CFLAGS = -Wall -Wextra -Werror -O0 $(INCLUDES) -I. -I$(LIBFT_PATH)
 
 # Freestanding flags for embedded components (stage1, stage2)
 FREESTANDING_CFLAGS = -Wall -Wextra -Werror -O0 -fPIC -ffreestanding -fno-stack-protector \
          -fno-asynchronous-unwind-tables -fomit-frame-pointer \
-         -fno-ident -nostdlib -nostartfiles \
-         $(INCLUDES)
+         -fno-ident -nostdlib -nostartfiles -DFREESTANDING \
+         $(INCLUDES) -I$(LIBFT_PATH)
 
 # Windows flags for MinGW cross-compilation
 WIN_CFLAGS = -Wall -Wextra -Werror -O0 -fPIC -nostdlib -nostartfiles \
          -fno-stack-protector -fno-asynchronous-unwind-tables \
          -fomit-frame-pointer -fno-ident \
          -Wno-cast-function-type \
-         $(INCLUDES) -DWINDOWS
+         $(INCLUDES) -DWINDOWS -DFREESTANDING
 
 WIN32_CFLAGS = -Wall -Wextra -Werror -O0 -fPIC -nostdlib -nostartfiles \
          -fno-stack-protector -fno-asynchronous-unwind-tables \
          -fomit-frame-pointer -fno-ident \
          -Wno-cast-function-type \
-         $(INCLUDES) -DWINDOWS -DWIN32
+         $(INCLUDES) -DWINDOWS -DWIN32 -DFREESTANDING
 
 # Directories
 SRCDIR = src
@@ -46,9 +51,9 @@ BINDIR = bin
 PACKERDIR = src/packer
 
 # Library source files for stage1/stage2 (freestanding only)
-LIB_SRCS = $(LIBDIR)/string.c \
-           $(LIBDIR)/print.c \
-           $(LIBDIR)/heap.c \
+# Note: string/memory functions now come from libft_freestanding.a
+# Note: I/O functions (ft_puts, ft_putchar, etc.) now come from libft_freestanding.a
+LIB_SRCS = $(LIBDIR)/heap.c \
            $(LIBDIR)/file.c \
            $(LIBDIR)/chacha20.c \
            $(LIBDIR)/manifest.c \
@@ -75,7 +80,6 @@ PACKER_SRCS = $(SRCDIR)/main.c \
               $(PACKERDIR)/layout.c \
               $(SRCDIR)/elf/elf_builder.c \
               $(SRCDIR)/pe/pe_builder.c \
-              $(SRCDIR)/pe/pe_relocations.c \
               $(SRCDIR)/elf/elf_relocations.c \
               $(PACKERDIR)/utils.c \
               $(PACKERDIR)/crypto.c \
@@ -89,8 +93,8 @@ PACKER_SRCS = $(SRCDIR)/main.c \
 PACKER_OBJS = $(patsubst %.c,$(OBJDIR)/%.o,$(PACKER_SRCS))
 
 # Library sources needed by packer (compiled with normal libc flags)
-PACKER_LIB_SRCS = $(LIBDIR)/string.c \
-                  $(LIBDIR)/chacha20.c \
+# Note: lib/string.c is replaced by libft.a which provides standard string functions
+PACKER_LIB_SRCS = $(LIBDIR)/chacha20.c \
                   $(LIBDIR)/manifest.c \
                   $(LIBDIR)/dynamic.c \
                   $(LIBDIR)/elf_utils.c \
@@ -134,8 +138,7 @@ WIN_STAGE2_SRCS = $(SRCDIR)/pe/stage2_pe.c \
                   $(LIBDIR)/pe/pe_manifest_mem.c
 
 # Windows library sources (minimal versions for Windows)
-WIN_LIB_SRCS = $(LIBDIR)/string.c \
-               $(LIBDIR)/chacha20.c
+WIN_LIB_SRCS = $(LIBDIR)/chacha20.c
 
 # Targets
 TARGETS = $(BINDIR)/$(NAME) $(BINDIR)/stage1 $(BINDIR)/stage2
@@ -161,11 +164,11 @@ $(BINDIR):
 	mkdir -p $(BINDIR)
 
 # Library objects for packer (normal compilation with libc)
-$(OBJDIR)/packer_lib_%.o: $(LIBDIR)/%.c
+$(OBJDIR)/packer_lib_%.o: $(LIBDIR)/%.c $(LIBFT)
 	$(CC) $(PACKER_CFLAGS) -c $< -o $@
 
 # libarg object files
-$(OBJDIR)/libarg_%.o: $(LIBARG_PATH)/src/%.c
+$(OBJDIR)/libarg_%.o: $(LIBARG_PATH)/src/%.c $(LIBFT)
 	$(CC) $(PACKER_CFLAGS) -c $< -o $@
 
 # Library objects for stage1/stage2 (freestanding)
@@ -175,8 +178,13 @@ $(OBJDIR)/lib_%.o: $(LIBDIR)/%.c
 $(OBJDIR)/lib_%.o: $(LIBDIR)/%.S
 	$(CC) $(FREESTANDING_CFLAGS) -c $< -o $@
 
+# no-libc objects (freestanding, no libc dependency)
+$(OBJDIR)/lib_no-libc/%.o: $(LIBDIR)/no-libc/%.c
+	@mkdir -p $(OBJDIR)/lib_no-libc
+	$(CC) $(FREESTANDING_CFLAGS) -c $< -o $@
+
 # Packer object files - preserve directory structure in OBJDIR
-$(OBJDIR)/%.o: %.c
+$(OBJDIR)/%.o: %.c $(LIBFT)
 	@mkdir -p $(dir $@)
 	$(CC) $(PACKER_CFLAGS) -c $< -o $@
 
@@ -200,21 +208,30 @@ $(OBJDIR)/stage2_%.o: $(SRCDIR)/%.c
 
 # Final binaries
 
-# packer - normal program with libc, links against packer_lib_*.o and libarg
-$(BINDIR)/$(NAME): $(PACKER_OBJS) $(PACKER_LIB_OBJS) $(LIBARG_OBJS)
-	$(CC) $(PACKER_CFLAGS) -o $@ $^
+# libft static library
+$(LIBFT):
+	$(MAKE) -C $(LIBFT_PATH)
+	@echo "Built libft.a"
+
+# packer - normal program with libc, links against packer_lib_*.o, libarg, and libft
+$(BINDIR)/$(NAME): $(PACKER_OBJS) $(PACKER_LIB_OBJS) $(LIBARG_OBJS) $(LIBFT)
+	$(CC) $(PACKER_CFLAGS) -o $@ $^ $(LIBFT)
 	@echo "Built $(NAME)"
 	@file $@
 
+# libft freestanding library
+$(LIBFT_FREE):
+	$(MAKE) -C $(LIBFT_PATH) all_freestanding
+
 # stage1 - PIE executable (ET_DYN), freestanding
-$(BINDIR)/stage1: $(STAGE1_OBJS) $(LIB_OBJS)
-	$(CC) -pie -fPIE -nostdlib -o $@ $^ -Wl,-z,norelro
+$(BINDIR)/stage1: $(STAGE1_OBJS) $(LIB_OBJS) $(LIBFT_FREE)
+	$(CC) -pie -fPIE -nostdlib -o $@ $(STAGE1_OBJS) $(LIB_OBJS) $(LIBFT_FREE) -Wl,-z,norelro
 	@echo "Built stage1 (PIE executable)"
 	@file $@
 
 # stage2 - PIE executable (ET_DYN), freestanding
-$(BINDIR)/stage2: $(STAGE2_OBJS) $(LIB_OBJS)
-	$(CC) -pie -fPIE -nostdlib -o $@ $^ -Wl,-z,norelro
+$(BINDIR)/stage2: $(STAGE2_OBJS) $(LIB_OBJS) $(LIBFT_FREE)
+	$(CC) -pie -fPIE -nostdlib -o $@ $(STAGE2_OBJS) $(LIB_OBJS) $(LIBFT_FREE) -Wl,-z,norelro
 	@echo "Built stage2 (PIE executable)"
 	@file $@
 
@@ -385,9 +402,13 @@ endif
 
 clean:
 	rm -rf $(OBJDIR)
+	$(MAKE) -C $(LIBFT_PATH) clean
 
 fclean: clean
 	rm -rf $(BINDIR)
+	$(MAKE) -C $(LIBFT_PATH) fclean
+
+re: fclean all
 
 re: fclean all
 

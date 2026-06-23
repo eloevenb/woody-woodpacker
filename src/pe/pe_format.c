@@ -5,11 +5,12 @@
  * Supports PE32 (32-bit) and PE32+ (64-bit) formats.
  */
 
+#include <stdint.h>
 #include <string.h>
 #include <stdlib.h>
-#include "../../include/format.h"
-#include "../../include/pe.h"
-#include "../../include/libft.h"
+#include "format.h"
+#include "pe.h"
+#include "libft.h"
 
 typedef struct s_pe32_context
 {

@@ -4,40 +4,11 @@
  * It is pure computation - no I/O, no side effects, fully testable.
  */
 
-#include "../../include/packer_internal.h"
-
-/* Calculate convex hull from ELF LOAD segments */
-int hull_calc(const uint8_t *data, size_t size, t_convex_hull *hull)
-{
-    if (size < sizeof(t_elf64_ehdr))
-        return (-1);
-
-    t_elf64_ehdr *ehdr = (t_elf64_ehdr *)data;
-    if (!elf_check_header(ehdr))
-        return (-1);
-
-    if (ehdr->e_phoff + ehdr->e_phnum * sizeof(t_elf64_phdr) > size)
-        return (-1);
-
-    t_elf64_phdr *phdr = (t_elf64_phdr *)(data + ehdr->e_phoff);
-
-    hull->start = (uint64_t)-1;
-    hull->end = 0;
-    int found = 0;
-
-    for (int i = 0; i < ehdr->e_phnum; i++) {
-        if (phdr[i].p_type == PT_LOAD) {
-            found = 1;
-            if (phdr[i].p_vaddr < hull->start)
-                hull->start = phdr[i].p_vaddr;
-            uint64_t seg_end = phdr[i].p_vaddr + phdr[i].p_memsz;
-            if (seg_end > hull->end)
-                hull->end = seg_end;
-        }
-    }
-
-    return (found ? 0 : -1);
-}
+ #include <stddef.h>
+ #include <stdint.h>
+ 
+#include "elf.h"
+#include "packer_internal.h"
 
 /* Count number of LOAD segments in an ELF */
 int hull_count_load_segments(const uint8_t *data, size_t size)

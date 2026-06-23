@@ -120,9 +120,6 @@ int pe_build_section_headers(t_pe_section_header *sects,
  * Utility Functions
  * ============================================================================ */
 
-/* Calculate required header size for given number of sections */
-int pe_calc_header_size(int num_sections);
-
 /* Set import directory entry */
 void pe_set_import_directory(t_pe_data_directory *dd,
 							 uint32_t rva,

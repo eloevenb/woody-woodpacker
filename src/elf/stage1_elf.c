@@ -14,9 +14,12 @@
  * mapped "out of the way" so the guest can be loaded at its fixed address.
  */
 
-#include "../../include/libft.h"
-#include "../../include/manifest.h"
-#include "../../include/loader.h"
+#include "syscall.h"
+#include "woody_utils.h"
+#include "manifest.h"
+#include "loader.h"
+#include <stddef.h>
+#include <stdint.h>
 
 /* Entry point called from _start in elf/start_elf.S with stack pointer as argument */
 int pre_main(void *stack) {

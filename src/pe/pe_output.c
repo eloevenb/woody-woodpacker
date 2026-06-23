@@ -8,11 +8,13 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
-#include "../../include/format.h"
-#include "../../include/packer_internal.h"
-#include "../../include/pe.h"
-#include "../../include/pe_builder.h"
-#include "../../include/libft.h"
+
+#include "format.h"
+#include "packer.h"
+#include "packer_internal.h"
+#include "pe.h"
+#include "pe_builder.h"
+#include "libft.h"
 
 static int	calc_pe_layout(t_format_type pe_type, const t_stage_info *stage1,
 			size_t stage2_size, size_t guest_size, t_packer_layout *layout)

@@ -53,3 +53,9 @@ dkms.conf
 .vscode/
 woody
 *.pak
+compile_commands.json
+.cursor/
+.cache/
+bin/
+obj/
+.clangd

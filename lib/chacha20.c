@@ -1,8 +1,10 @@
-#include "../include/chacha20.h"
+#include "chacha20.h"
+#include <stddef.h>
+#include <stdint.h>
 
 /* Only include Linux syscall header on non-Windows builds */
 #ifndef __MINGW32__
-#include "../include/syscall.h"
+# include "syscall.h"
 #endif
 
 /* RFC 8439 - ChaCha20 implementation

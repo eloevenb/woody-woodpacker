@@ -2,11 +2,12 @@
  * Crypto Module - ChaCha20 Stream Encryption Implementation
  */
 
+#include <stdint.h>
 #include <string.h>
-#include "../../include/crypto.h"
-#include "../../include/chacha20.h"
-#include "../../include/packer_internal.h"
-#include "../../include/libft.h"
+#include "crypto.h"
+#include "chacha20.h"
+#include "packer_internal.h"
+#include "libft.h"
 
 int	crypto_init(t_crypto_state *state, const uint8_t *key, const uint8_t *nonce)
 {

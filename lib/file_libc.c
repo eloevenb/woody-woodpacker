@@ -18,7 +18,8 @@
 #include <unistd.h>
 #include <sys/stat.h>
 #include <sys/mman.h>
-#include "../include/packer.h"
+#include "packer.h"
+#include "syscall.h"
 
 /* Read a file into malloc'd memory */
 void *read_file(const char *path, size_t *size)
@@ -30,8 +31,8 @@ void *read_file(const char *path, size_t *size)
     }
 
     struct stat st;
-    if (fstat(fd, &st) < 0) {
-        perror("fstat");
+    if (sys_fstat(fd, &st) < 0) {
+        fprintf(stderr, "fstat failed\n");
         close(fd);
         return (NULL);
     }
@@ -56,35 +57,6 @@ void *read_file(const char *path, size_t *size)
     return (data);
 }
 
-/* Memory map a file for read-only access */
-void *mmap_file(const char *path, size_t *size)
-{
-    int fd = open(path, O_RDONLY);
-    if (fd < 0) {
-        perror("open");
-        return (NULL);
-    }
-
-    struct stat st;
-    if (fstat(fd, &st) < 0) {
-        perror("fstat");
-        close(fd);
-        return (NULL);
-    }
-
-    void *map = mmap(NULL, st.st_size, PROT_READ, MAP_PRIVATE, fd, 0);
-    close(fd);
-
-    if (map == MAP_FAILED) {
-        perror("mmap");
-        return (NULL);
-    }
-
-    if (size)
-        *size = st.st_size;
-    return (map);
-}
-
 /* Memory map a file for reading with maximum size validation
  *
  * Similar to mmap_file but enforces a maximum file size limit.
@@ -104,8 +76,8 @@ void *mmap_file_ro(const char *path, size_t *size_out, size_t max_size)
     }
 
     struct stat st;
-    if (fstat(fd, &st) < 0) {
-        perror("fstat");
+    if (sys_fstat(fd, &st) < 0) {
+        fprintf(stderr, "fstat failed\n");
         close(fd);
         return NULL;
     }

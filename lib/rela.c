@@ -1,4 +1,6 @@
-#include "../include/rela.h"
+#include <stdint.h>
+
+#include "rela.h"
 
 uint32_t ELF64_R_TYPE(uint64_t r_info) {
     return (uint32_t)(r_info & 0xffffffff);

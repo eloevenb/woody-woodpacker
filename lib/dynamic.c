@@ -1,5 +1,9 @@
-#include "../include/dynamic.h"
-#include "../include/libft.h"
+#include <stddef.h>
+#include <stdint.h>
+
+#include "dynamic.h"
+#include "elf.h"
+#include "libft.h"
 
 int dynamic_parse(const uint8_t *data, size_t size, uint64_t dyn_vaddr,
                   t_dynamic_info *info) {

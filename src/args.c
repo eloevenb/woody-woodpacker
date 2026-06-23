@@ -1,8 +1,8 @@
 #include <stdio.h>
 
-#include "../libarg/libarg.h"
-#include "../include/packer.h"
-#include "../include/libft.h"
+#include "libarg/libarg.h"
+#include "packer.h"
+#include "libft.h"
 
 
 

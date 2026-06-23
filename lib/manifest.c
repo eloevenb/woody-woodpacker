@@ -1,5 +1,8 @@
-#include "../include/manifest.h"
-#include "../include/libft.h"
+#include <stddef.h>
+#include <stdint.h>
+
+#include "manifest.h"
+#include "libft.h"
 
 int manifest_read(const uint8_t *file_data, size_t file_size, t_manifest *out) {
     if (!file_data || file_size < sizeof(t_end_marker))

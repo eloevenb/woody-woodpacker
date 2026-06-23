@@ -108,8 +108,6 @@ struct s_format_ops {
 const t_format_ops *format_get_ops(t_format_type type);
 t_format_type format_detect(const uint8_t *data, size_t size);
 const char *format_name(t_format_type type);
-int format_is_valid(t_format_type type);
-t_format_type format_type_by_name(const char *name);
 int format_parse(const uint8_t *data, size_t size, t_exec_info *info);
 void format_free(t_exec_info *info);
 int format_calc_hull(t_exec_info *info, uint64_t *hull_start, uint64_t *hull_end);
@@ -125,8 +123,6 @@ int format_validate_for_packing(const t_exec_info *info);
 const char *format_get_supported_names(void);
 int format_get_info_string(const t_exec_info *info, char *buf, size_t bufsize);
 void format_print_info(const t_exec_info *info, const char *prefix);
-size_t format_header_size(t_format_type type);
-size_t format_phdr_size(t_format_type type);
 int format_build_header(t_format_type type,
                         uint8_t *buf, size_t buf_size,
                         uint64_t entry_point,

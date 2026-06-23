@@ -4,10 +4,11 @@
  * New formats are registered in the g_format_registry table.
  */
 
+#include <stdint.h>
 #include <string.h>
 #include <strings.h>
 #include <stdlib.h>
-#include "../../include/format.h"
+#include "format.h"
 
 /* Forward declarations */
 extern const t_format_ops g_elf64_format_ops;
@@ -48,25 +49,6 @@ const char *format_name(t_format_type type)
     if (ops)
         return (ops->name);
     return ("UNKNOWN");
-}
-
-int format_is_valid(t_format_type type)
-{
-    return (type >= 0 && type < FORMAT_TYPE_COUNT && g_format_registry[type] != NULL);
-}
-
-t_format_type format_type_by_name(const char *name)
-{
-    if (!name)
-        return (FORMAT_TYPE_UNKNOWN);
-
-    for (int i = 0; i < FORMAT_TYPE_COUNT; i++) {
-        const t_format_ops *ops = g_format_registry[i];
-        if (ops && strcasecmp(name, ops->name) == 0)
-            return (ops->type);
-    }
-
-    return (FORMAT_TYPE_UNKNOWN);
 }
 
 int format_parse(const uint8_t *data, size_t size, t_exec_info *info)
@@ -173,22 +155,6 @@ int format_apply_relocations(t_exec_info *info,
         return (-1);
 
     return (ops->apply_relocations(data, size, base_offset));
-}
-
-size_t format_header_size(t_format_type type)
-{
-    const t_format_ops *ops = format_get_ops(type);
-    if (!ops)
-        return (0);
-    return (ops->header_size);
-}
-
-size_t format_phdr_size(t_format_type type)
-{
-    const t_format_ops *ops = format_get_ops(type);
-    if (!ops)
-        return (0);
-    return (ops->phdr_size);
 }
 
 int format_build_header(t_format_type type,

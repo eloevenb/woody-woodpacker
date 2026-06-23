@@ -1,8 +1,9 @@
 #include <string.h>
 #include <stdio.h>
-#include "../../include/packer_internal.h"
-#include "../../include/manifest.h"
-#include "../../include/libft.h"
+#include "elf.h"
+#include "packer_internal.h"
+#include "manifest.h"
+#include "libft.h"
 
 int	manifest_write_end_marker(int fd, t_elf64_off manifest_offset)
 {

@@ -46,9 +46,6 @@ t_packer_result packer_run(const t_packer_options *opts);
 /* Check if a file can be packed */
 t_packer_result packer_check(const char *path, char *info, size_t info_size);
 
-/* Lightweight check if file is accessible and readable */
-int packer_validate_input_path(const char *path);
-
 /* Get list of supported formats */
 const char *packer_get_supported_formats(void);
 

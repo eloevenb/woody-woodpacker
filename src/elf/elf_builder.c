@@ -5,7 +5,9 @@
  */
 
 #include <string.h>
-#include "../../include/packer_internal.h"
+#include <stdint.h>
+#include "elf.h"
+#include "packer_internal.h"
 
 /* Build the output ELF header */
 int elf_build_header(t_elf64_ehdr *ehdr,

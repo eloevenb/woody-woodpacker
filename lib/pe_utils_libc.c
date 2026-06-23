@@ -7,7 +7,7 @@
 
 #include <stdint.h>
 #include <stddef.h>
-#include "../include/pe.h"
+#include "pe.h"
 
 int pe_check_magic(const uint8_t *data, size_t size) {
     if (size < sizeof(t_pe_dos_header))

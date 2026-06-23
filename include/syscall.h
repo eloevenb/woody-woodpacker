@@ -35,58 +35,83 @@
 #define STDERR_FILENO   2
 
 /* Open flags */
+#ifndef O_RDONLY
 #define O_RDONLY        00000000
+#endif
+#ifndef O_WRONLY
 #define O_WRONLY        00000001
+#endif
+#ifndef O_RDWR
 #define O_RDWR          00000002
+#endif
+#ifndef O_CREAT
 #define O_CREAT         00000100
+#endif
+#ifndef O_TRUNC
 #define O_TRUNC         00001000
+#endif
+#ifndef O_APPEND
 #define O_APPEND        00002000
+#endif
 
 /* Mode flags */
+#ifndef S_IRWXU
 #define S_IRWXU         00700
+#endif
+#ifndef S_IRUSR
 #define S_IRUSR         00400
+#endif
+#ifndef S_IWUSR
 #define S_IWUSR         00200
+#endif
+#ifndef S_IXUSR
 #define S_IXUSR         00100
+#endif
 
 /* mmap protections */
+#ifndef PROT_NONE
 #define PROT_NONE       0x0
+#endif
+#ifndef PROT_READ
 #define PROT_READ       0x1
+#endif
+#ifndef PROT_WRITE
 #define PROT_WRITE      0x2
+#endif
+#ifndef PROT_EXEC
 #define PROT_EXEC       0x4
+#endif
 
 /* mmap flags */
+#ifndef MAP_SHARED
 #define MAP_SHARED      0x01
+#endif
+#ifndef MAP_PRIVATE
 #define MAP_PRIVATE     0x02
+#endif
+#ifndef MAP_FIXED
 #define MAP_FIXED       0x10
+#endif
+#ifndef MAP_ANONYMOUS
 #define MAP_ANONYMOUS   0x20
+#endif
+#ifndef MAP_FAILED
 #define MAP_FAILED      ((void *)-1)
+#endif
 
 /* arch_prctl codes */
 #define ARCH_SET_FS     0x1002
-
-/* Make a syscall with 0-6 arguments */
-long syscall0(long n);
-long syscall1(long n, long a1);
-long syscall2(long n, long a1, long a2);
-long syscall3(long n, long a1, long a2, long a3);
-long syscall4(long n, long a1, long a2, long a3, long a4);
-long syscall5(long n, long a1, long a2, long a3, long a4, long a5);
-long syscall6(long n, long a1, long a2, long a3, long a4, long a5, long a6);
 
 /* Syscall wrappers */
 long sys_read(int fd, void *buf, size_t count);
 long sys_write(int fd, const void *buf, size_t count);
 long sys_open(const char *pathname, int flags, int mode);
 long sys_close(int fd);
-long sys_dup(int fd);
 void *sys_mmap(void *addr, size_t length, int prot, int flags, int fd, long offset);
 long sys_munmap(void *addr, size_t length);
 long sys_mprotect(void *addr, size_t len, int prot);
 long sys_exit(int error_code);
 long sys_exit_group(int error_code);
 long sys_fstat(int fd, void *statbuf);
-long sys_arch_prctl(int code, unsigned long addr);
-long sys_brk(unsigned long addr);
-long sys_execve(const char *filename, char *const argv[], char *const envp[]);
 
 #endif /* SYSCALL_H */

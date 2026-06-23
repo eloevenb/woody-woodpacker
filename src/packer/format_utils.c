@@ -5,11 +5,12 @@
  * work across all supported executable formats.
  */
 
+#include <stdint.h>
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
-#include "../../include/format.h"
-#include "../../include/libft.h"
+#include "format.h"
+#include "libft.h"
 
 int	format_is_supported(const uint8_t *data, size_t size)
 {
