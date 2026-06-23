@@ -1,5 +1,5 @@
 /**
- * stage2_win_pe.c - Guest PE loading for Windows Stage2 Loader
+ * pe_guest.c - Guest PE loading for Windows Stage2 Loader
  *
  * Loads guest PE into memory, resolves imports, applies relocations,
  * and executes TLS callbacks.
@@ -7,11 +7,7 @@
 
 #include <stdint.h>
 #include <stddef.h>
-#include "../include/stage_win_internal.h"
-
-/* External references from stage2_win_utils.c */
-extern void *ft_memcpy(void *dest, const void *src, size_t n);
-extern void write_error(const char *msg);
+#include "../../include/stage_win_internal.h"
 
 /* Map PE section characteristics to VirtualAlloc protection flags */
 static DWORD prot_to_virtual_alloc(uint32_t characteristics) {

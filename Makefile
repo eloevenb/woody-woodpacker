@@ -54,6 +54,9 @@ LIB_SRCS = $(LIBDIR)/string.c \
            $(LIBDIR)/manifest.c \
            $(LIBDIR)/loader.c \
            $(LIBDIR)/dynamic.c \
+           $(LIBDIR)/elf_utils.c \
+           $(LIBDIR)/rela.c \
+           $(LIBDIR)/syscall.c \
            $(LIBDIR)/launch.S
 
 # Library object files for stage1/stage2 (freestanding)
@@ -64,75 +67,71 @@ LIB_OBJS = $(patsubst $(LIBDIR)/%.c,$(OBJDIR)/lib_%.o,$(filter %.c,$(LIB_SRCS)))
 # Refactored into modular components
 PACKER_SRCS = $(SRCDIR)/main.c \
               $(SRCDIR)/packer.c \
+              $(SRCDIR)/args.c \
+              $(SRCDIR)/elf/elf_output.c \
+              $(SRCDIR)/elf/elf_manifest_writer.c \
+              $(SRCDIR)/pe/pe_output.c \
+              $(SRCDIR)/pe/pe_manifest_writer.c \
               $(PACKERDIR)/layout.c \
-              $(PACKERDIR)/elf_builder.c \
-              $(PACKERDIR)/pe_builder.c \
-              $(PACKERDIR)/pe_relocations.c \
-              $(PACKERDIR)/writer.c \
-              $(PACKERDIR)/manifest_writer.c \
-              $(PACKERDIR)/relocations.c \
+              $(SRCDIR)/elf/elf_builder.c \
+              $(SRCDIR)/pe/pe_builder.c \
+              $(SRCDIR)/pe/pe_relocations.c \
+              $(SRCDIR)/elf/elf_relocations.c \
               $(PACKERDIR)/utils.c \
               $(PACKERDIR)/crypto.c \
-              $(PACKERDIR)/chacha20_crypto.c \
               $(PACKERDIR)/format.c \
               $(PACKERDIR)/format_utils.c \
-              $(PACKERDIR)/elf_format.c \
-              $(PACKERDIR)/pe_format.c
-PACKER_OBJS = $(OBJDIR)/packer_main.o \
-              $(OBJDIR)/packer_packer.o \
-              $(OBJDIR)/packer_mod_layout.o \
-              $(OBJDIR)/packer_mod_elf_builder.o \
-              $(OBJDIR)/packer_mod_pe_builder.o \
-              $(OBJDIR)/packer_mod_pe_relocations.o \
-              $(OBJDIR)/packer_mod_writer.o \
-              $(OBJDIR)/packer_mod_manifest_writer.o \
-              $(OBJDIR)/packer_mod_relocations.o \
-              $(OBJDIR)/packer_mod_utils.o \
-              $(OBJDIR)/packer_mod_crypto.o \
-              $(OBJDIR)/packer_mod_chacha20_crypto.o \
-              $(OBJDIR)/packer_mod_format.o \
-              $(OBJDIR)/packer_mod_format_utils.o \
-              $(OBJDIR)/packer_mod_elf_format.o \
-              $(OBJDIR)/packer_mod_pe_format.o
+              $(SRCDIR)/elf/elf_format.c \
+              $(SRCDIR)/pe/pe_format.c \
+              $(SRCDIR)/pe/pe_stage_2_writer.c \
+              $(SRCDIR)/pe/pe_guest_writer.c
+
+PACKER_OBJS = $(patsubst %.c,$(OBJDIR)/%.o,$(PACKER_SRCS))
 
 # Library sources needed by packer (compiled with normal libc flags)
 PACKER_LIB_SRCS = $(LIBDIR)/string.c \
                   $(LIBDIR)/chacha20.c \
                   $(LIBDIR)/manifest.c \
                   $(LIBDIR)/dynamic.c \
-                  $(LIBDIR)/file_libc.c
+                  $(LIBDIR)/elf_utils.c \
+                  $(LIBDIR)/rela.c \
+                  $(LIBDIR)/syscall.c \
+                  $(LIBDIR)/file_libc.c \
+                  $(LIBDIR)/packer_utils.c \
+                  $(LIBDIR)/io.c \
+                  $(LIBDIR)/pe_utils_libc.c
 PACKER_LIB_OBJS = $(patsubst $(LIBDIR)/%.c,$(OBJDIR)/packer_lib_%.o,$(PACKER_LIB_SRCS))
 
 # libarg object files (compiled as part of packer build)
 LIBARG_OBJS = $(patsubst $(LIBARG_PATH)/src/%.c,$(OBJDIR)/libarg_%.o,$(LIBARG_SRCS))
 
 # Stage1 sources (PIE shared object)
-STAGE1_SRCS = $(SRCDIR)/start.S \
-              $(SRCDIR)/stage1.c
+STAGE1_SRCS = $(SRCDIR)/elf/start_elf.S \
+              $(SRCDIR)/elf/stage1_elf.c
 STAGE1_OBJS = $(patsubst $(SRCDIR)/%.S,$(OBJDIR)/stage1_%.o,$(patsubst $(SRCDIR)/%.c,$(OBJDIR)/stage1_%.o,$(STAGE1_SRCS)))
 
 # Stage2 sources (PIE executable)
-# Note: stage2 doesn't use start.S - it has its own 'entry' function
-STAGE2_SRCS = $(SRCDIR)/stage2.c \
-                $(SRCDIR)/stage2_crypto.c
-STAGE2_OBJS = $(OBJDIR)/stage2_stage2.o \
-              $(OBJDIR)/stage2_stage2_crypto.o
+# Note: stage2 doesn't use elf/start_elf.S - it has its own 'entry' function
+STAGE2_SRCS = $(SRCDIR)/elf/stage2_elf.c
+STAGE2_OBJS = $(OBJDIR)/stage2_elf/stage2_elf.o
 
 # Windows Stage1/Stage2 library sources (cross-compiled with MinGW)
-# Main entry points are in src/stage1_win.c and src/stage2_win.c
-# Helper functions are in lib/
-WIN_STAGE1_SRCS = $(SRCDIR)/stage1_win.c \
-                  $(LIBDIR)/stage1_win_utils.c \
-                  $(LIBDIR)/stage1_win_api.c \
-                  $(LIBDIR)/stage1_win_manifest.c \
-                  $(LIBDIR)/stage1_win_pe.c
+# Main entry points are in src/pe/stage1_pe.c and src/pe/stage2_pe.c
+# Helper functions are in lib/pe_*.c (consolidated from stage1_win_* and stage2_win_*)
+WIN_STAGE1_SRCS = $(SRCDIR)/pe/stage1_pe.c \
+                  $(LIBDIR)/pe/pe_api.c \
+                  $(LIBDIR)/pe/pe_utils.c \
+                  $(LIBDIR)/pe/pe_hash.c \
+                  $(LIBDIR)/pe/pe_loader.c \
+                  $(LIBDIR)/pe/pe_manifest.c
 
-WIN_STAGE2_SRCS = $(SRCDIR)/stage2_win.c \
-                  $(LIBDIR)/stage2_win_utils.c \
-                  $(LIBDIR)/stage2_win_api.c \
-                  $(LIBDIR)/stage2_win_decrypt.c \
-                  $(LIBDIR)/stage2_win_pe.c \
-                  $(LIBDIR)/stage2_win_manifest.c
+WIN_STAGE2_SRCS = $(SRCDIR)/pe/stage2_pe.c \
+                  $(LIBDIR)/pe/pe_api.c \
+                  $(LIBDIR)/pe/pe_utils.c \
+                  $(LIBDIR)/pe/pe_hash.c \
+                  $(LIBDIR)/pe/pe_guest.c \
+                  $(LIBDIR)/pe/pe_decrypt.c \
+                  $(LIBDIR)/pe/pe_manifest_mem.c
 
 # Windows library sources (minimal versions for Windows)
 WIN_LIB_SRCS = $(LIBDIR)/string.c \
@@ -176,26 +175,27 @@ $(OBJDIR)/lib_%.o: $(LIBDIR)/%.c
 $(OBJDIR)/lib_%.o: $(LIBDIR)/%.S
 	$(CC) $(FREESTANDING_CFLAGS) -c $< -o $@
 
-# Packer object files from src/
-$(OBJDIR)/packer_%.o: $(SRCDIR)/%.c
-	$(CC) $(PACKER_CFLAGS) -c $< -o $@
-
-# Packer object files from src/packer/ - use packer_mod_ prefix
-$(OBJDIR)/packer_mod_%.o: $(PACKERDIR)/%.c
+# Packer object files - preserve directory structure in OBJDIR
+$(OBJDIR)/%.o: %.c
+	@mkdir -p $(dir $@)
 	$(CC) $(PACKER_CFLAGS) -c $< -o $@
 
 # Stage1 objects (PIE shared object, freestanding)
 $(OBJDIR)/stage1_%.o: $(SRCDIR)/%.S
+	@mkdir -p $(@D)
 	$(CC) $(FREESTANDING_CFLAGS) -DSTAGE1 -c $< -o $@
 
 $(OBJDIR)/stage1_%.o: $(SRCDIR)/%.c
+	@mkdir -p $(@D)
 	$(CC) $(FREESTANDING_CFLAGS) -DSTAGE1 -c $< -o $@
 
 # Stage2 objects (PIE shared object, freestanding)
 $(OBJDIR)/stage2_%.o: $(SRCDIR)/%.S
+	@mkdir -p $(@D)
 	$(CC) $(FREESTANDING_CFLAGS) -DSTAGE2 -c $< -o $@
 
 $(OBJDIR)/stage2_%.o: $(SRCDIR)/%.c
+	@mkdir -p $(@D)
 	$(CC) $(FREESTANDING_CFLAGS) -DSTAGE2 -c $< -o $@
 
 # Final binaries
@@ -233,13 +233,28 @@ $(WIN32_OBJDIR):
 	mkdir -p $(WIN32_OBJDIR)
 
 # Windows stage1 (64-bit PE executable) object files
-$(WIN_OBJDIR)/start_win.o: $(SRCDIR)/start_win.S | $(WIN_OBJDIR)
+$(WIN_OBJDIR)/start_win.o: $(SRCDIR)/pe/start_pe.S | $(WIN_OBJDIR)
 	$(MINGW_CC) $(WIN_CFLAGS) -DSTAGE1 -c $< -o $@
 
-$(WIN_OBJDIR)/stage1_win.o: $(SRCDIR)/stage1_win.c | $(WIN_OBJDIR)
+$(WIN_OBJDIR)/stage1_win.o: $(SRCDIR)/pe/stage1_pe.c | $(WIN_OBJDIR)
 	$(MINGW_CC) $(WIN_CFLAGS) -DSTAGE1 -c $< -o $@
 
-$(WIN_OBJDIR)/stage1_win_%.o: $(LIBDIR)/stage1_win_%.c | $(WIN_OBJDIR)
+$(WIN_OBJDIR)/pe_%.o: $(LIBDIR)/pe/pe_%.c | $(WIN_OBJDIR)
+	$(MINGW_CC) $(WIN_CFLAGS) -c $< -o $@
+
+$(WIN_OBJDIR)/pe_api_stage1.o: $(LIBDIR)/pe/pe_api.c | $(WIN_OBJDIR)
+	$(MINGW_CC) $(WIN_CFLAGS) -DSTAGE1 -c $< -o $@
+
+$(WIN_OBJDIR)/pe_utils_stage1.o: $(LIBDIR)/pe/pe_utils.c | $(WIN_OBJDIR)
+	$(MINGW_CC) $(WIN_CFLAGS) -DSTAGE1 -c $< -o $@
+
+$(WIN_OBJDIR)/pe_hash.o: $(LIBDIR)/pe/pe_hash.c | $(WIN_OBJDIR)
+	$(MINGW_CC) $(WIN_CFLAGS) -c $< -o $@
+
+$(WIN_OBJDIR)/pe_loader.o: $(LIBDIR)/pe/pe_loader.c | $(WIN_OBJDIR)
+	$(MINGW_CC) $(WIN_CFLAGS) -DSTAGE1 -c $< -o $@
+
+$(WIN_OBJDIR)/pe_manifest.o: $(LIBDIR)/pe/pe_manifest.c | $(WIN_OBJDIR)
 	$(MINGW_CC) $(WIN_CFLAGS) -DSTAGE1 -c $< -o $@
 
 $(WIN_OBJDIR)/chacha20.o: $(LIBDIR)/chacha20.c | $(WIN_OBJDIR)
@@ -248,10 +263,11 @@ $(WIN_OBJDIR)/chacha20.o: $(LIBDIR)/chacha20.c | $(WIN_OBJDIR)
 # All stage1_win object files
 WIN_STAGE1_OBJS = $(WIN_OBJDIR)/start_win.o \
                   $(WIN_OBJDIR)/stage1_win.o \
-                  $(WIN_OBJDIR)/stage1_win_utils.o \
-                  $(WIN_OBJDIR)/stage1_win_api.o \
-                  $(WIN_OBJDIR)/stage1_win_manifest.o \
-                  $(WIN_OBJDIR)/stage1_win_pe.o \
+                  $(WIN_OBJDIR)/pe_api_stage1.o \
+                  $(WIN_OBJDIR)/pe_utils_stage1.o \
+                  $(WIN_OBJDIR)/pe_hash.o \
+                  $(WIN_OBJDIR)/pe_loader.o \
+                  $(WIN_OBJDIR)/pe_manifest.o \
                   $(WIN_OBJDIR)/chacha20.o
 
 $(BINDIR)/stage1_win.exe: $(WIN_STAGE1_OBJS)
@@ -260,19 +276,32 @@ $(BINDIR)/stage1_win.exe: $(WIN_STAGE1_OBJS)
 	@file $@ || echo "file command not available"
 
 # Windows stage2 (64-bit PE DLL) object files
-$(WIN_OBJDIR)/stage2_win.o: $(SRCDIR)/stage2_win.c | $(WIN_OBJDIR)
+$(WIN_OBJDIR)/stage2_win.o: $(SRCDIR)/pe/stage2_pe.c | $(WIN_OBJDIR)
 	$(MINGW_CC) $(WIN_CFLAGS) -DSTAGE2 -c $< -o $@
 
-$(WIN_OBJDIR)/stage2_win_%.o: $(LIBDIR)/stage2_win_%.c | $(WIN_OBJDIR)
+$(WIN_OBJDIR)/pe_api_stage2.o: $(LIBDIR)/pe/pe_api.c | $(WIN_OBJDIR)
+	$(MINGW_CC) $(WIN_CFLAGS) -DSTAGE2 -c $< -o $@
+
+$(WIN_OBJDIR)/pe_utils_stage2.o: $(LIBDIR)/pe/pe_utils.c | $(WIN_OBJDIR)
+	$(MINGW_CC) $(WIN_CFLAGS) -DSTAGE2 -c $< -o $@
+
+$(WIN_OBJDIR)/pe_guest.o: $(LIBDIR)/pe/pe_guest.c | $(WIN_OBJDIR)
+	$(MINGW_CC) $(WIN_CFLAGS) -DSTAGE2 -c $< -o $@
+
+$(WIN_OBJDIR)/pe_decrypt.o: $(LIBDIR)/pe/pe_decrypt.c | $(WIN_OBJDIR)
+	$(MINGW_CC) $(WIN_CFLAGS) -DSTAGE2 -c $< -o $@
+
+$(WIN_OBJDIR)/pe_manifest_mem.o: $(LIBDIR)/pe/pe_manifest_mem.c | $(WIN_OBJDIR)
 	$(MINGW_CC) $(WIN_CFLAGS) -DSTAGE2 -c $< -o $@
 
 # All stage2_win object files
 WIN_STAGE2_OBJS = $(WIN_OBJDIR)/stage2_win.o \
-                  $(WIN_OBJDIR)/stage2_win_utils.o \
-                  $(WIN_OBJDIR)/stage2_win_api.o \
-                  $(WIN_OBJDIR)/stage2_win_decrypt.o \
-                  $(WIN_OBJDIR)/stage2_win_pe.o \
-                  $(WIN_OBJDIR)/stage2_win_manifest.o \
+                  $(WIN_OBJDIR)/pe_api_stage2.o \
+                  $(WIN_OBJDIR)/pe_utils_stage2.o \
+                  $(WIN_OBJDIR)/pe_hash.o \
+                  $(WIN_OBJDIR)/pe_guest.o \
+                  $(WIN_OBJDIR)/pe_decrypt.o \
+                  $(WIN_OBJDIR)/pe_manifest_mem.o \
                   $(WIN_OBJDIR)/chacha20.o
 
 $(BINDIR)/stage2_win.dll: $(WIN_STAGE2_OBJS)
@@ -283,13 +312,25 @@ $(BINDIR)/stage2_win.dll: $(WIN_STAGE2_OBJS)
 # Windows stage1/2 (32-bit) build rules
 ifneq ($(MINGW32_CC),)
 
-$(WIN32_OBJDIR)/start_win.o: $(SRCDIR)/start_win.S | $(WIN32_OBJDIR)
+$(WIN32_OBJDIR)/start_win.o: $(SRCDIR)/pe/start_pe.S | $(WIN32_OBJDIR)
 	$(MINGW32_CC) $(WIN32_CFLAGS) -DSTAGE1 -c $< -o $@
 
-$(WIN32_OBJDIR)/stage1_win32.o: $(SRCDIR)/stage1_win.c | $(WIN32_OBJDIR)
+$(WIN32_OBJDIR)/stage1_win32.o: $(SRCDIR)/pe/stage1_pe.c | $(WIN32_OBJDIR)
 	$(MINGW32_CC) $(WIN32_CFLAGS) -DSTAGE1 -c $< -o $@
 
-$(WIN32_OBJDIR)/stage1_win_%.o: $(LIBDIR)/stage1_win_%.c | $(WIN32_OBJDIR)
+$(WIN32_OBJDIR)/pe_api_stage1.o: $(LIBDIR)/pe/pe_api.c | $(WIN32_OBJDIR)
+	$(MINGW32_CC) $(WIN32_CFLAGS) -DSTAGE1 -c $< -o $@
+
+$(WIN32_OBJDIR)/pe_utils_stage1.o: $(LIBDIR)/pe/pe_utils.c | $(WIN32_OBJDIR)
+	$(MINGW32_CC) $(WIN32_CFLAGS) -DSTAGE1 -c $< -o $@
+
+$(WIN32_OBJDIR)/pe_hash.o: $(LIBDIR)/pe/pe_hash.c | $(WIN32_OBJDIR)
+	$(MINGW32_CC) $(WIN32_CFLAGS) -c $< -o $@
+
+$(WIN32_OBJDIR)/pe_loader.o: $(LIBDIR)/pe/pe_loader.c | $(WIN32_OBJDIR)
+	$(MINGW32_CC) $(WIN32_CFLAGS) -DSTAGE1 -c $< -o $@
+
+$(WIN32_OBJDIR)/pe_manifest.o: $(LIBDIR)/pe/pe_manifest.c | $(WIN32_OBJDIR)
 	$(MINGW32_CC) $(WIN32_CFLAGS) -DSTAGE1 -c $< -o $@
 
 $(WIN32_OBJDIR)/chacha20.o: $(LIBDIR)/chacha20.c | $(WIN32_OBJDIR)
@@ -298,29 +339,43 @@ $(WIN32_OBJDIR)/chacha20.o: $(LIBDIR)/chacha20.c | $(WIN32_OBJDIR)
 # 32-bit stage1_win object files
 WIN32_STAGE1_OBJS = $(WIN32_OBJDIR)/start_win.o \
                     $(WIN32_OBJDIR)/stage1_win32.o \
-                    $(WIN32_OBJDIR)/stage1_win_utils.o \
-                    $(WIN32_OBJDIR)/stage1_win_api.o \
-                    $(WIN32_OBJDIR)/stage1_win_manifest.o \
-                    $(WIN32_OBJDIR)/stage1_win_pe.o \
+                    $(WIN32_OBJDIR)/pe_api_stage1.o \
+                    $(WIN32_OBJDIR)/pe_utils_stage1.o \
+                    $(WIN32_OBJDIR)/pe_hash.o \
+                    $(WIN32_OBJDIR)/pe_loader.o \
+                    $(WIN32_OBJDIR)/pe_manifest.o \
                     $(WIN32_OBJDIR)/chacha20.o
 
 $(BINDIR)/stage1_win32.exe: $(WIN32_STAGE1_OBJS)
 	$(MINGW32_CC) -o $@ $^ -nostartfiles -nostdlib -mconsole -Wl,--subsystem,console,-e_entry
 	@echo "Built stage1_win32.exe (Windows 32-bit loader)"
 
-$(WIN32_OBJDIR)/stage2_win32.o: $(SRCDIR)/stage2_win.c | $(WIN32_OBJDIR)
+$(WIN32_OBJDIR)/stage2_win32.o: $(SRCDIR)/pe/stage2_pe.c | $(WIN32_OBJDIR)
 	$(MINGW32_CC) $(WIN32_CFLAGS) -DSTAGE2 -c $< -o $@
 
-$(WIN32_OBJDIR)/stage2_win_%.o: $(LIBDIR)/stage2_win_%.c | $(WIN32_OBJDIR)
+$(WIN32_OBJDIR)/pe_api_stage2.o: $(LIBDIR)/pe/pe_api.c | $(WIN32_OBJDIR)
+	$(MINGW32_CC) $(WIN32_CFLAGS) -DSTAGE2 -c $< -o $@
+
+$(WIN32_OBJDIR)/pe_utils_stage2.o: $(LIBDIR)/pe/pe_utils.c | $(WIN32_OBJDIR)
+	$(MINGW32_CC) $(WIN32_CFLAGS) -DSTAGE2 -c $< -o $@
+
+$(WIN32_OBJDIR)/pe_guest.o: $(LIBDIR)/pe/pe_guest.c | $(WIN32_OBJDIR)
+	$(MINGW32_CC) $(WIN32_CFLAGS) -DSTAGE2 -c $< -o $@
+
+$(WIN32_OBJDIR)/pe_decrypt.o: $(LIBDIR)/pe/pe_decrypt.c | $(WIN32_OBJDIR)
+	$(MINGW32_CC) $(WIN32_CFLAGS) -DSTAGE2 -c $< -o $@
+
+$(WIN32_OBJDIR)/pe_manifest_mem.o: $(LIBDIR)/pe/pe_manifest_mem.c | $(WIN32_OBJDIR)
 	$(MINGW32_CC) $(WIN32_CFLAGS) -DSTAGE2 -c $< -o $@
 
 # 32-bit stage2_win object files
 WIN32_STAGE2_OBJS = $(WIN32_OBJDIR)/stage2_win32.o \
-                    $(WIN32_OBJDIR)/stage2_win_utils.o \
-                    $(WIN32_OBJDIR)/stage2_win_api.o \
-                    $(WIN32_OBJDIR)/stage2_win_decrypt.o \
-                    $(WIN32_OBJDIR)/stage2_win_pe.o \
-                    $(WIN32_OBJDIR)/stage2_win_manifest.o \
+                    $(WIN32_OBJDIR)/pe_api_stage2.o \
+                    $(WIN32_OBJDIR)/pe_utils_stage2.o \
+                    $(WIN32_OBJDIR)/pe_hash.o \
+                    $(WIN32_OBJDIR)/pe_guest.o \
+                    $(WIN32_OBJDIR)/pe_decrypt.o \
+                    $(WIN32_OBJDIR)/pe_manifest_mem.o \
                     $(WIN32_OBJDIR)/chacha20.o
 
 $(BINDIR)/stage2_win32.dll: $(WIN32_STAGE2_OBJS)

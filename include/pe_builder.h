@@ -35,18 +35,18 @@
  * Returns total header size on success, -1 on failure
  */
 int pe_build_header_pe32(uint8_t *buf, size_t buf_size,
-                         const t_packer_layout *layout,
-                         const t_stage_info *stage1,
-                         const uint8_t *stage1_raw,
-                         uint64_t entry_point,
-                         uint64_t image_base);
+						 const t_packer_layout *layout,
+						 const t_stage_info *stage1,
+						 const uint8_t *stage1_raw,
+						 uint64_t entry_point,
+						 uint64_t image_base);
 
 /* Build PE32 NT headers only */
 int pe_build_nt_headers_pe32(t_pe32_nt_headers *nt,
-                             const t_packer_layout *layout,
-                             uint64_t entry_point,
-                             int num_sections,
-                             uint64_t image_base);
+							 const t_packer_layout *layout,
+							 uint64_t entry_point,
+							 int num_sections,
+							 uint64_t image_base);
 
 /* ============================================================================
  * PE32+ (64-bit) Header Building
@@ -65,18 +65,18 @@ int pe_build_nt_headers_pe32(t_pe32_nt_headers *nt,
  * Returns total header size on success, -1 on failure
  */
 int pe_build_header_pe64(uint8_t *buf, size_t buf_size,
-                         const t_packer_layout *layout,
-                         const t_stage_info *stage1,
-                         const uint8_t *stage1_raw,
-                         uint64_t entry_point,
-                         uint64_t image_base);
+						 const t_packer_layout *layout,
+						 const t_stage_info *stage1,
+						 const uint8_t *stage1_raw,
+						 uint64_t entry_point,
+						 uint64_t image_base);
 
 /* Build PE64 NT headers only */
 int pe_build_nt_headers_pe64(t_pe64_nt_headers *nt,
-                             const t_packer_layout *layout,
-                             uint64_t entry_point,
-                             int num_sections,
-                             uint64_t image_base);
+							 const t_packer_layout *layout,
+							 uint64_t entry_point,
+							 int num_sections,
+							 uint64_t image_base);
 
 /* ============================================================================
  * Section Header Building
@@ -93,12 +93,12 @@ int pe_build_nt_headers_pe64(t_pe64_nt_headers *nt,
  * characteristics: Section flags (PE_SCN_*)
  */
 int pe_build_section_header(t_pe_section_header *sect,
-                            const char *name,
-                            uint64_t virtual_address,
-                            uint32_t virtual_size,
-                            uint32_t file_offset,
-                            uint32_t file_size,
-                            uint32_t characteristics);
+							const char *name,
+							uint64_t virtual_address,
+							uint32_t virtual_size,
+							uint32_t file_offset,
+							uint32_t file_size,
+							uint32_t characteristics);
 
 /* Build section headers from stage1 PE sections
  *
@@ -111,10 +111,10 @@ int pe_build_section_header(t_pe_section_header *sect,
  * Returns number of sections created, or -1 on error
  */
 int pe_build_section_headers(t_pe_section_header *sects,
-                             const t_packer_layout *layout,
-                             const t_stage_info *stage1,
-                             const uint8_t *stage1_raw,
-                             uint64_t image_base);
+							 const t_packer_layout *layout,
+							 const t_stage_info *stage1,
+							 const uint8_t *stage1_raw,
+							 uint64_t image_base);
 
 /* ============================================================================
  * Utility Functions
@@ -125,12 +125,21 @@ int pe_calc_header_size(int num_sections);
 
 /* Set import directory entry */
 void pe_set_import_directory(t_pe_data_directory *dd,
-                             uint32_t rva,
-                             uint32_t size);
+							 uint32_t rva,
+							 uint32_t size);
 
 /* Set relocation directory entry */
 void pe_set_relocation_directory(t_pe_data_directory *dd,
-                                 uint32_t rva,
-                                 uint32_t size);
+								 uint32_t rva,
+								 uint32_t size);
+
+
+int write_pe_manifest(int out_fd, const t_packer_layout *layout, const t_stage_info *guest,
+	 size_t stage2_size, uint64_t guest_entry, uint64_t image_base,
+	  int key_interactive, const uint8_t *key, const uint8_t *nonce);
+
+int write_pe_stage2(int out_fd, const uint8_t *stage2_data, size_t stage2_size, t_packer_layout *layout);
+
+int write_pe_guest(int out_fd, const t_stage_info *guest, const uint8_t *key, const uint8_t *nonce);
 
 #endif /* PE_BUILDER_H */

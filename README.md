@@ -354,7 +354,7 @@ PE files have a more complex header structure:
 │                   │  (variable size, ~224B+)    │                            │
 │                   │  - Magic (0x10b/0x20b)      │                            │
 │                   │  - Entry point RVA          │                            │
-│                   │  - ImageBase                  │ ← Preferred load addr  │
+│                   │  - ImageBase                │ ← Preferred load addr  │
 │                   │  - SectionAlignment           │ ← Memory alignment     │
 │                   │  - FileAlignment              │ ← File alignment       │
 │                   │  - Stack/Heap reserve/commit  │                            │

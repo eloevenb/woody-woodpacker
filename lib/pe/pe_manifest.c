@@ -1,15 +1,12 @@
 /**
- * stage1_win_manifest.c - Manifest finding for Windows Stage1 Loader
+ * pe_manifest.c - Manifest finding for Windows Stage1 Loader
  *
  * Reads manifest from end of executable file using end marker.
  */
 
 #include <stdint.h>
 #include <stddef.h>
-#include "../include/stage_win_internal.h"
-
-/* External reference to ft_memcmp from stage1_win_utils.c */
-extern int ft_memcmp(const void *s1, const void *s2, size_t n);
+#include "../../include/stage_win_internal.h"
 
 /* Set file pointer to 64-bit offset, returns FALSE on error */
 BOOL set_file_pointer_64(HANDLE hFile, uint64_t offset) {

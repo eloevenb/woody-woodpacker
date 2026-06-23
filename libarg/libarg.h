@@ -60,6 +60,7 @@ typedef struct			s_arg_parser {
 	size_t				resolved_positional_count;
 	const char			*error_msg;
 	const t_arg_spec	*error_spec;
+	const char			*help_footer;
 } t_arg_parser;
 
 
@@ -185,5 +186,14 @@ int		arg_get_positionals(const t_arg_parser *parser,
 *	- prog_name (const char *) the name of the program.
 */
 void	arg_print_help(const t_arg_parser *parser, const char *prog_name);
+
+/*
+*	Sets an optional help footer message printed after positional arguments.
+*
+*	Arguments:
+*	- parser (t_arg_parser *) should be initialized with arg_init.
+*	- footer (const char *) the footer message or NULL to clear.
+*/
+void	arg_set_help_footer(t_arg_parser *parser, const char *footer);
 
 #endif

@@ -1,6 +1,26 @@
 #include "../include/loader.h"
 #include "../include/libft.h"
 
+int prot_from_phdr(const t_elf64_phdr *ph) {
+    int prot = 0;
+    if (ph->p_flags & PF_R) prot |= 0x1;  /* PROT_READ */
+    if (ph->p_flags & PF_W) prot |= 0x2;  /* PROT_WRITE */
+    if (ph->p_flags & PF_X) prot |= 0x4;  /* PROT_EXEC */
+    return (prot);
+}
+
+uint64_t page_align_up(uint64_t addr) {
+    return (addr + 0xFFF) & ~0xFFF;
+}
+
+uint64_t page_align_down(uint64_t addr) {
+    return (addr & ~0xFFF);
+}
+
+int loader_is_relocatable(const t_loaded_object *obj) {
+    return (obj->hull_start == 0);
+}
+
 static int find_load_convex_hull(const uint8_t *data, const t_elf64_ehdr *ehdr,
                                   uint64_t *start_out, uint64_t *end_out) {
     t_elf64_phdr *phdr = (t_elf64_phdr *)(data + ehdr->e_phoff);

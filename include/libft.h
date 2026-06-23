@@ -17,6 +17,7 @@ void *ft_memset(void *s, int c, size_t n);
 int ft_memcmp(const void *s1, const void *s2, size_t n);
 char *ft_strcat(char *dest, const char *src);
 char *ft_strchr(const char *s, int c);
+void ft_bzero(void *s, size_t n);
 
 int ft_atoi(const char *s);
 unsigned long ft_strtoul(const char *s, char **endptr, int base);

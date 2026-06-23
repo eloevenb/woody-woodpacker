@@ -1,16 +1,12 @@
 /**
- * stage2_win_manifest.c - Manifest finding (memory-based) for Windows Stage2 Loader
+ * pe_manifest_mem.c - Manifest finding (memory-based) for Windows Stage2 Loader
  *
  * Finds manifest by searching backwards in memory from image end.
  */
 
 #include <stdint.h>
 #include <stddef.h>
-#include "../include/stage_win_internal.h"
-
-/* External reference from stage2_win_utils.c */
-extern int ft_memcmp(const void *s1, const void *s2, size_t n);
-extern void *ft_memcpy(void *dest, const void *src, size_t n);
+#include "../../include/stage_win_internal.h"
 
 /* Find manifest by searching backwards from end of image */
 __attribute__((unused))

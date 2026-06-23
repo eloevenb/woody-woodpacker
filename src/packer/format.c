@@ -8,8 +8,6 @@
 #include <strings.h>
 #include <stdlib.h>
 #include "../../include/format.h"
-#include "../../include/elf.h"
-#include "../../include/packer_internal.h"
 
 /* Forward declarations */
 extern const t_format_ops g_elf64_format_ops;

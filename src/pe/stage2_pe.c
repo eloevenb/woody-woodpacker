@@ -7,7 +7,7 @@
 
 #include <stdint.h>
 #include <stddef.h>
-#include "../include/stage_win_internal.h"
+#include "../../include/stage_win_internal.h"
 
 /**
  * Set file pointer to 64-bit offset, returns FALSE on error

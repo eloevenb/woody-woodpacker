@@ -80,30 +80,17 @@ int dynamic_parse(const uint8_t *data, size_t size, uint64_t dyn_vaddr,
                   t_dynamic_info *info);
 
 /* Get pointer to string from string table */
-static inline const char *dynamic_get_string(const t_dynamic_info *info,
-                                              uint64_t strtab_offset) {
-    if (strtab_offset >= info->strsz)
-        return (NULL);
-    return (const char *)(info->strtab + strtab_offset);
-}
+const char *dynamic_get_string(const t_dynamic_info *info, uint64_t strtab_offset);
 
 /* Initialize symbol table info from dynamic_info */
 int syminfo_init(const t_dynamic_info *dyn, const uint8_t *data, size_t size,
                  uint64_t base_offset, t_sym_info *sym);
 
 /* Get symbol by index */
-static inline const t_elf64_sym *syminfo_get(const t_sym_info *sym, size_t idx) {
-    if (idx >= sym->count)
-        return (NULL);
-    return (const t_elf64_sym *)((const uint8_t *)sym->symtab + idx * sym->syment);
-}
+const t_elf64_sym *syminfo_get(const t_sym_info *sym, size_t idx);
 
 /* Get symbol name */
-static inline const char *syminfo_name(const t_sym_info *sym, const t_elf64_sym *s) {
-    if (s->st_name >= sym->strsz)
-        return (NULL);
-    return (sym->strtab + s->st_name);
-}
+const char *syminfo_name(const t_sym_info *sym, const t_elf64_sym *s);
 
 /* Find symbol by name (linear search - O(n)) */
 int syminfo_find(const t_sym_info *sym, const char *name, t_elf64_sym **out_sym,

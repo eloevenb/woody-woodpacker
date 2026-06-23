@@ -14,11 +14,11 @@
  * mapped "out of the way" so the guest can be loaded at its fixed address.
  */
 
-#include "../include/libft.h"
-#include "../include/manifest.h"
-#include "../include/loader.h"
+#include "../../include/libft.h"
+#include "../../include/manifest.h"
+#include "../../include/loader.h"
 
-/* Entry point called from _start in start.S with stack pointer as argument */
+/* Entry point called from _start in elf/start_elf.S with stack pointer as argument */
 int pre_main(void *stack) {
     const char self_path[] = "/proc/self/exe";
     t_file self;

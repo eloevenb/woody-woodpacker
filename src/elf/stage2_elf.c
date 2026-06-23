@@ -13,11 +13,11 @@
  * executable's memory layout (and thus the correct brk).
  */
 
-#include "../include/libft.h"
-#include "../include/elf.h"
-#include "../include/manifest.h"
-#include "../include/loader.h"
-#include "../include/stage2_crypto.h"
+#include "../../include/libft.h"
+#include "../../include/elf.h"
+#include "../../include/manifest.h"
+#include "../../include/loader.h"
+#include "../../include/chacha20.h"
 
 /* Entry point called from stage1
  * stack_top: the original stack pointer from when the packed executable started
@@ -161,8 +161,8 @@ static uint8_t *decrypt_guest(t_file *self, const t_manifest *manifest, void *st
     if (decrypted == MAP_FAILED)
         return (NULL);
 
-    uint8_t key[CRYPTO_MAX_KEY_SIZE];
-    size_t key_size = manifest->key_size < CRYPTO_MAX_KEY_SIZE ? manifest->key_size : CRYPTO_MAX_KEY_SIZE;
+    uint8_t key[CHACHA20_KEY_SIZE];
+    size_t key_size = manifest->key_size < CHACHA20_KEY_SIZE ? manifest->key_size : CHACHA20_KEY_SIZE;
     if (get_decryption_key(stack_top, manifest, key, key_size) < 0) {
         sys_munmap(decrypted, manifest->original_size);
         return (NULL);
@@ -171,8 +171,7 @@ static uint8_t *decrypt_guest(t_file *self, const t_manifest *manifest, void *st
     const uint8_t *encrypted = (const uint8_t *)self->map + manifest->guest.offset;
     ft_memcpy(decrypted, encrypted, manifest->original_size);
 
-    stage2_crypto_decrypt(decrypted, manifest->original_size,
-                          manifest->algorithm, key, manifest->nonce, 0);
+    chacha20(decrypted, manifest->original_size, key, manifest->nonce, 0);
 
     return (decrypted);
 }

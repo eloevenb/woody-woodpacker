@@ -16,7 +16,27 @@
 
 #include <string.h>
 #include <errno.h>
-#include "../../include/packer_internal.h"
+#include "../include/io.h"
+#include "../include/packer_internal.h"
+
+/* Get current file position */
+off_t file_pos_get(int fd)
+{
+    return lseek(fd, 0, SEEK_CUR);
+}
+
+/* Set file position */
+off_t file_pos_set(int fd, off_t offset)
+{
+    return lseek(fd, offset, SEEK_SET);
+}
+
+/* Get current file position as size_t */
+size_t file_pos_current(int fd)
+{
+    off_t pos = lseek(fd, 0, SEEK_CUR);
+    return (size_t)(pos < 0 ? 0 : pos);
+}
 
 /* Write all bytes from buffer to file descriptor
  *

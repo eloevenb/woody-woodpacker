@@ -1,5 +1,5 @@
 /**
- * stage1_win_api.c - API resolution for Windows Stage1 Loader
+ * pe_api.c - API resolution for Windows PE loaders (Stage1 and Stage2)
  *
  * Resolves Windows APIs from kernel32.dll using PEB walk and hash-based lookup.
  * Shared inline functions (hash_function_name, get_module_by_hash, get_proc_by_hash)
@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 #include <stddef.h>
-#include "../include/stage_win_internal.h"
+#include "../../include/stage_win_internal.h"
 
 /* Global API function pointers - defined as extern in header, instantiated here */
 LPVIRTUALALLOC g_VirtualAlloc = NULL;
@@ -29,7 +29,7 @@ LPGETSTDHANDLE g_GetStdHandle = NULL;
 LPWRITEFILE g_WriteFile = NULL;
 LPEXITPROCESS g_ExitProcess = NULL;
 
-/* Resolve all required kernel32.dll APIs */
+/* Resolve all required kernel32.dll APIs for Stage1 */
 BOOL resolve_kernel32_apis(void) {
     HMODULE hKernel32 = get_module_by_hash(HASH_KERNEL32);
     if (!hKernel32)
@@ -54,4 +54,31 @@ BOOL resolve_kernel32_apis(void) {
     g_ExitProcess = (LPEXITPROCESS)get_proc_by_hash(hKernel32, HASH_EXITPROCESS);
 
     return (g_VirtualAlloc && g_GetProcAddress && g_ExitProcess);
+}
+
+/* Resolve Windows APIs from kernel32.dll for Stage2 (subset needed) */
+BOOL resolve_apis(void) {
+    HMODULE hKernel32 = get_module_by_hash(HASH_KERNEL32);
+    if (!hKernel32)
+        return FALSE;
+
+    g_VirtualAlloc = (LPVIRTUALALLOC)get_proc_by_hash(hKernel32, HASH_VIRTUALALLOC);
+    g_VirtualFree = (LPVIRTUALFREE)get_proc_by_hash(hKernel32, HASH_VIRTUALFREE);
+    g_VirtualProtect = (LPVIRTUALPROTECT)get_proc_by_hash(hKernel32, HASH_VIRTUALPROTECT);
+    g_GetProcAddress = (LPGETPROCADDRESS)get_proc_by_hash(hKernel32, HASH_GETPROCADDRESS);
+    g_LoadLibraryA = (LPLOADLIBRARYA)get_proc_by_hash(hKernel32, HASH_LOADLIBRARYA);
+    g_FreeLibrary = (LPFREELIBRARY)get_proc_by_hash(hKernel32, HASH_FREELIBRARY);
+    g_GetModuleHandleA = (LPGETMODULEHANDLEA)get_proc_by_hash(hKernel32, HASH_GETMODULEHANDLEA);
+    g_ExitProcess = (LPEXITPROCESS)get_proc_by_hash(hKernel32, HASH_EXITPROCESS);
+    g_GetLastError = (LPGETLASTERROR)get_proc_by_hash(hKernel32, HASH_GETLASTERROR);
+    g_GetStdHandle = (LPGETSTDHANDLE)get_proc_by_hash(hKernel32, HASH_GETSTDHANDLE);
+    g_WriteFile = (LPWRITEFILE)get_proc_by_hash(hKernel32, HASH_WRITEFILE);
+    g_CreateFileA = (LPCREATEFILEA)get_proc_by_hash(hKernel32, HASH_CREATEFILEA);
+    g_ReadFile = (LPREADFILE)get_proc_by_hash(hKernel32, HASH_READFILE);
+    g_CloseHandle = (LPCLOSEHANDLE)get_proc_by_hash(hKernel32, HASH_CLOSEHANDLE);
+    g_GetFileSize = (LPGETFILESIZE)get_proc_by_hash(hKernel32, HASH_GETFILESIZE);
+    g_SetFilePointer = (LPSETFILEPOINTER)get_proc_by_hash(hKernel32, HASH_SETFILEPOINTER);
+    g_GetModuleFileNameA = (LPGETMODULEFILENAMEA)get_proc_by_hash(hKernel32, HASH_GETMODULEFILENAMEA);
+
+    return (g_VirtualAlloc && g_GetProcAddress && g_CreateFileA && g_ReadFile);
 }

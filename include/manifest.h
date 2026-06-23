@@ -3,21 +3,18 @@
 
 #include <stdint.h>
 #include <stddef.h>
-#include "crypto.h"
 
 #define MANIFEST_MAGIC  "piximani"
 #define END_MARKER_MAGIC "pixiendm"
+
+/* ChaCha20 constants - duplicated here to avoid crypto.h dependency in stage2 */
+#define CHACHA20_KEY_SIZE   32
+#define CHACHA20_NONCE_SIZE 12
 
 typedef struct {
     uint64_t offset;
     uint64_t len;
 } t_resource;
-
-#define CHACHA20_KEY_SIZE   32
-#define CHACHA20_NONCE_SIZE 12
-
-#define CRYPTO_MAX_KEY_SIZE     32
-#define CRYPTO_MAX_NONCE_SIZE   16
 
 typedef struct {
     char magic[8];
@@ -31,9 +28,8 @@ typedef struct {
     uint64_t base_offset;
     uint64_t is_pie;
     uint64_t key_external;
-    uint64_t algorithm;
-    uint8_t key[CRYPTO_MAX_KEY_SIZE];
-    uint8_t nonce[CRYPTO_MAX_NONCE_SIZE];
+    uint8_t key[CHACHA20_KEY_SIZE];
+    uint8_t nonce[CHACHA20_NONCE_SIZE];
     uint64_t key_size;
     uint64_t nonce_size;
 } t_manifest;

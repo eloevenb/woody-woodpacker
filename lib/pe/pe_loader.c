@@ -1,18 +1,15 @@
 /**
- * stage1_win_pe.c - PE loading for Windows Stage1 Loader
+ * pe_loader.c - PE loading for Windows Stage1 Loader
  *
  * Loads a PE (stage2) from memory, applies relocations, and sets section protections.
  */
 
 #include <stdint.h>
 #include <stddef.h>
-#include "../include/stage_win_internal.h"
-
-/* External reference to ft_memcpy from stage1_win_utils.c */
-extern void *ft_memcpy(void *dest, const void *src, size_t n);
+#include "../../include/stage_win_internal.h"
 
 /* Map PE section characteristics to VirtualAlloc protection flags */
-DWORD prot_to_virtual_alloc(uint32_t characteristics) {
+static DWORD prot_to_virtual_alloc(uint32_t characteristics) {
     int is_readable = (characteristics & 0x40000000) != 0;
     int is_writable = (characteristics & 0x80000000) != 0;
     int is_executable = (characteristics & 0x20000000) != 0;

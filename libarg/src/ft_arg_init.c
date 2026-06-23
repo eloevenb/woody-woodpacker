@@ -88,3 +88,10 @@ int	arg_set_positional_specs(t_arg_parser *parser,
 	parser->positionals_help = positionals_help;
 	return (0);
 }
+
+void	arg_set_help_footer(t_arg_parser *parser, const char *footer)
+{
+	if (!parser)
+		return ;
+	parser->help_footer = footer;
+}

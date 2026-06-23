@@ -137,3 +137,9 @@ unsigned long ft_strtoul(const char *s, char **endptr, int base) {
     if (endptr) *endptr = (char *)s;
     return (n);
 }
+
+void ft_bzero(void *s, size_t n) {
+    if (!s) return;
+    unsigned char *p = s;
+    while (n--) *p++ = 0;
+}

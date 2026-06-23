@@ -10,10 +10,10 @@
 
 #include <stdint.h>
 #include <stddef.h>
-#include "../include/stage_win_internal.h"
+#include "../../include/stage_win_internal.h"
 
 /**
- * Entry point called from start_win.S.
+ * Entry point called from pe/start_pe.S.
  * Resolves APIs, finds manifest, loads stage2, jumps to it.
  */
 __attribute__((noinline))

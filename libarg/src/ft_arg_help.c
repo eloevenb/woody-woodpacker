@@ -142,6 +142,12 @@ void	arg_print_help(const t_arg_parser *parser, const char *prog_name)
 			write_str(" <");
 			write_str(type_hint(&parser->specs[i]));
 			write_char('>');
+			if (parser->specs[i].default_str)
+			{
+				write_str(" (default: ");
+				write_str(parser->specs[i].default_str);
+				write_char(')');
+			}
 		}
 		if (parser->specs[i].flags & ARG_REQUIRED)
 			write_str(" (required)");
@@ -154,4 +160,10 @@ void	arg_print_help(const t_arg_parser *parser, const char *prog_name)
 		i++;
 	}
 	write_positionals_help(parser);
+	if (parser->help_footer)
+	{
+		write_char('\n');
+		write_str(parser->help_footer);
+		write_char('\n');
+	}
 }

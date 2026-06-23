@@ -107,28 +107,16 @@ int loader_lookup_symbol(t_loaded_object *obj, const char *name,
                          uint64_t *value_out);
 
 /* Memory protection helpers */
-static inline int prot_from_phdr(const t_elf64_phdr *ph) {
-    int prot = 0;
-    if (ph->p_flags & PF_R) prot |= 0x1;  /* PROT_READ */
-    if (ph->p_flags & PF_W) prot |= 0x2;  /* PROT_WRITE */
-    if (ph->p_flags & PF_X) prot |= 0x4;  /* PROT_EXEC */
-    return (prot);
-}
+int prot_from_phdr(const t_elf64_phdr *ph);
 
 /* Align up to page boundary */
-static inline uint64_t page_align_up(uint64_t addr) {
-    return (addr + 0xFFF) & ~0xFFF;
-}
+uint64_t page_align_up(uint64_t addr);
 
 /* Align down to page boundary */
-static inline uint64_t page_align_down(uint64_t addr) {
-    return (addr & ~0xFFF);
-}
+uint64_t page_align_down(uint64_t addr);
 
 /* Check if object is relocatable (PIE) - vaddr starts at 0 */
-static inline int loader_is_relocatable(const t_loaded_object *obj) {
-    return (obj->hull_start == 0);
-}
+int loader_is_relocatable(const t_loaded_object *obj);
 
 /* Calculate convex hull from PT_LOAD segments
  * Returns hull_start and hull_end in output parameters */

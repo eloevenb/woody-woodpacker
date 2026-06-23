@@ -360,28 +360,14 @@ typedef struct _WW_TEB {
 /* Get TEB/PEB via inline assembly or intrinsics */
 #ifdef __x86_64__
 /* x64: GS segment register points to TEB */
-static inline PWW_TEB WW_NtCurrentTeb(void) {
-    PWW_TEB teb;
-    __asm__ volatile (
-        "movq %%gs:0x30, %0"
-        : "=r" (teb)
-    );
-    return teb;
-}
+PWW_TEB WW_NtCurrentTeb(void);
 #else
 /* x86: FS segment register points to TEB */
-static inline PWW_TEB WW_NtCurrentTeb(void) {
-    PWW_TEB teb;
-    __asm__ volatile (
-        "movl %%fs:0x18, %0"
-        : "=r" (teb)
-    );
-    return teb;
-}
+PWW_TEB WW_NtCurrentTeb(void);
 #endif
 
 /* Get PEB */
-#define WW_NtCurrentPeb() (WW_NtCurrentTeb()->ProcessEnvironmentBlock)
+PWW_PEB WW_NtCurrentPeb(void);
 
 /* ============================================================================
  * Backwards compatibility macros
@@ -402,36 +388,8 @@ static inline PWW_TEB WW_NtCurrentTeb(void) {
 #endif
 
 /* String comparison helpers */
-static inline int win_strcmp(const char *s1, const char *s2) {
-    while (*s1 && *s2) {
-        char c1 = (*s1 >= 'A' && *s1 <= 'Z') ? (*s1 + 32) : *s1;
-        char c2 = (*s2 >= 'A' && *s2 <= 'Z') ? (*s2 + 32) : *s2;
-        if (c1 != c2)
-            return c1 - c2;
-        s1++;
-        s2++;
-    }
-    return (unsigned char)*s1 - (unsigned char)*s2;
-}
-
-static inline int win_strncmp(const char *s1, const char *s2, size_t n) {
-    while (n && *s1 && *s2) {
-        char c1 = (*s1 >= 'A' && *s1 <= 'Z') ? (*s1 + 32) : *s1;
-        char c2 = (*s2 >= 'A' && *s2 <= 'Z') ? (*s2 + 32) : *s2;
-        if (c1 != c2)
-            return c1 - c2;
-        s1++;
-        s2++;
-        n--;
-    }
-    return n ? (unsigned char)*s1 - (unsigned char)*s2 : 0;
-}
-
-static inline size_t win_strlen(const char *s) {
-    size_t len = 0;
-    while (s[len])
-        len++;
-    return len;
-}
+int win_strcmp(const char *s1, const char *s2);
+int win_strncmp(const char *s1, const char *s2, size_t n);
+size_t win_strlen(const char *s);
 
 #endif /* WIN_TYPES_H */
