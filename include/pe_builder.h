@@ -13,7 +13,7 @@
 #include <stdint.h>
 #include <stddef.h>
 #include "packer_internal.h"
-#include "../include/pe.h"
+#include "pe.h"
 
 /* Note: This header requires packer_internal.h to be included first
  * for t_packer_layout and t_stage_info definitions */

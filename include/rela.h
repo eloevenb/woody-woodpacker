@@ -1,7 +1,6 @@
 #ifndef RELA_H
 #define RELA_H
 
-#include "elf.h"
 #include <stdint.h>
 
 /* x86_64 relocation types */

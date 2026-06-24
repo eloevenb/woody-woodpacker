@@ -1,14 +1,14 @@
 #ifndef CHACHA20_H
-#define CHACHA20_H
+# define CHACHA20_H
 
-#include <stdint.h>
-#include <stddef.h>
+# include <stdint.h>
+# include <stddef.h>
 
 /* ChaCha20 constants */
-#define CHACHA20_KEY_SIZE 32
-#define CHACHA20_NONCE_SIZE 12
-#define CHACHA20_BLOCK_SIZE 64
-#define CHACHA20_ROUNDS 20
+# define CHACHA20_KEY_SIZE 32
+# define CHACHA20_NONCE_SIZE 12
+# define CHACHA20_BLOCK_SIZE 64
+# define CHACHA20_ROUNDS 20
 
 /* ChaCha20 context */
 typedef struct {

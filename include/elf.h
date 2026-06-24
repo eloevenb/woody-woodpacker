@@ -1,64 +1,64 @@
 #ifndef MINI_ELF_H
-#define MINI_ELF_H
+# define MINI_ELF_H
 
-#include <stdint.h>
+# include <stdint.h>
 
-#define ELFMAG          "\x7fELF"
-#define SELFMAG         4
+# define ELFMAG          "\x7fELF"
+# define SELFMAG         4
 
-#define ELFCLASSNONE    0
-#define ELFCLASS32      1
-#define ELFCLASS64      2
+# define ELFCLASSNONE    0
+# define ELFCLASS32      1
+# define ELFCLASS64      2
 
-#define ELFDATANONE     0
-#define ELFDATA2LSB     1
-#define ELFDATA2MSB     2
+# define ELFDATANONE     0
+# define ELFDATA2LSB     1
+# define ELFDATA2MSB     2
 
-#define ELFOSABI_SYSV   0
+# define ELFOSABI_SYSV   0
 
-#define ET_NONE         0
-#define ET_REL          1
-#define ET_EXEC         2
-#define ET_DYN          3
-#define ET_CORE         4
+# define ET_NONE         0
+# define ET_REL          1
+# define ET_EXEC         2
+# define ET_DYN          3
+# define ET_CORE         4
 
-#define EM_386          3
-#define EM_X86_64       62
+# define EM_386          3
+# define EM_X86_64       62
 
-#define PT_NULL         0
-#define PT_LOAD         1
-#define PT_DYNAMIC      2
-#define PT_INTERP       3
-#define PT_NOTE         4
-#define PT_SHLIB        5
-#define PT_PHDR         6
-#define PT_TLS          7
-#define PT_GNU_EH_FRAME 0x6474e550
-#define PT_GNU_STACK    0x6474e551
-#define PT_GNU_RELRO    0x6474e552
+# define PT_NULL         0
+# define PT_LOAD         1
+# define PT_DYNAMIC      2
+# define PT_INTERP       3
+# define PT_NOTE         4
+# define PT_SHLIB        5
+# define PT_PHDR         6
+# define PT_TLS          7
+# define PT_GNU_EH_FRAME 0x6474e550
+# define PT_GNU_STACK    0x6474e551
+# define PT_GNU_RELRO    0x6474e552
 
-#define PF_X            (1 << 0)
-#define PF_W            (1 << 1)
-#define PF_R            (1 << 2)
+# define PF_X            (1 << 0)
+# define PF_W            (1 << 1)
+# define PF_R            (1 << 2)
 
-#define SHN_UNDEF       0
+# define SHN_UNDEF       0
 
-#define SHT_NULL        0
-#define SHT_PROGBITS    1
-#define SHT_SYMTAB      2
-#define SHT_STRTAB      3
-#define SHT_RELA        4
-#define SHT_HASH        5
-#define SHT_DYNAMIC     6
-#define SHT_NOTE        7
-#define SHT_NOBITS      8
-#define SHT_REL         9
-#define SHT_SHLIB       10
-#define SHT_DYNSYM      11
+# define SHT_NULL        0
+# define SHT_PROGBITS    1
+# define SHT_SYMTAB      2
+# define SHT_STRTAB      3
+# define SHT_RELA        4
+# define SHT_HASH        5
+# define SHT_DYNAMIC     6
+# define SHT_NOTE        7
+# define SHT_NOBITS      8
+# define SHT_REL         9
+# define SHT_SHLIB       10
+# define SHT_DYNSYM      11
 
-#define SHF_WRITE       (1 << 0)
-#define SHF_ALLOC       (1 << 1)
-#define SHF_EXECINSTR   (1 << 2)
+# define SHF_WRITE       (1 << 0)
+# define SHF_ALLOC       (1 << 1)
+# define SHF_EXECINSTR   (1 << 2)
 
 typedef uint64_t t_elf64_addr;
 typedef uint64_t t_elf64_off;
@@ -137,43 +137,43 @@ typedef struct {
     } d_un;
 } t_elf64_dyn;
 
-#define DT_NULL         0
-#define DT_NEEDED       1
-#define DT_PLTRELSZ     2
-#define DT_PLTGOT       3
-#define DT_HASH         4
-#define DT_STRTAB       5
-#define DT_SYMTAB       6
-#define DT_RELA         7
-#define DT_RELASZ       8
-#define DT_RELAENT      9
-#define DT_STRSZ        10
-#define DT_SYMENT       11
-#define DT_INIT         12
-#define DT_FINI         13
-#define DT_SONAME       14
-#define DT_RPATH        15
-#define DT_SYMBOLIC     16
-#define DT_REL          17
-#define DT_RELSZ        18
-#define DT_RELENT       19
-#define DT_PLTREL       20
-#define DT_DEBUG        21
-#define DT_TEXTREL      22
-#define DT_JMPREL       23
-#define DT_BIND_NOW     24
-#define DT_INIT_ARRAY   25
-#define DT_FINI_ARRAY   26
-#define DT_INIT_ARRAYSZ 27
-#define DT_FINI_ARRAYSZ 28
-#define DT_RUNPATH      29
-#define DT_FLAGS        30
+# define DT_NULL         0
+# define DT_NEEDED       1
+# define DT_PLTRELSZ     2
+# define DT_PLTGOT       3
+# define DT_HASH         4
+# define DT_STRTAB       5
+# define DT_SYMTAB       6
+# define DT_RELA         7
+# define DT_RELASZ       8
+# define DT_RELAENT      9
+# define DT_STRSZ        10
+# define DT_SYMENT       11
+# define DT_INIT         12
+# define DT_FINI         13
+# define DT_SONAME       14
+# define DT_RPATH        15
+# define DT_SYMBOLIC     16
+# define DT_REL          17
+# define DT_RELSZ        18
+# define DT_RELENT       19
+# define DT_PLTREL       20
+# define DT_DEBUG        21
+# define DT_TEXTREL      22
+# define DT_JMPREL       23
+# define DT_BIND_NOW     24
+# define DT_INIT_ARRAY   25
+# define DT_FINI_ARRAY   26
+# define DT_INIT_ARRAYSZ 27
+# define DT_FINI_ARRAYSZ 28
+# define DT_RUNPATH      29
+# define DT_FLAGS        30
 
 int elf_check_header(const t_elf64_ehdr *hdr);
 int phdr_is_load(const t_elf64_phdr *phdr);
 int phdr_get_prot(const t_elf64_phdr *phdr);
 
-#define ELF64_PHDR_SIZE 56
-#define ELF64_EHDR_SIZE 64
+# define ELF64_PHDR_SIZE 56
+# define ELF64_EHDR_SIZE 64
 
 #endif

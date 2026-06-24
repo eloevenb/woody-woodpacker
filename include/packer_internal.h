@@ -5,7 +5,6 @@
 # include <stdint.h>
 # include <unistd.h>
 # include "elf.h"
-# include "manifest.h"
 # include "format.h"
 # include "packer.h"
 
