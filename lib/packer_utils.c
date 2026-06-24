@@ -18,6 +18,7 @@
 
 #include "packer.h"
 #include "packer_internal.h"
+#include "libft_freestanding.h"
 
 uint64_t align_up(uint64_t value, uint64_t n)
 {
@@ -50,7 +51,7 @@ const char *packer_result_string(t_packer_result result)
  */
 void packer_options_init(t_packer_options *opts)
 {
-    memset(opts, 0, sizeof(t_packer_options));
+    ft_memset(opts, 0, sizeof(t_packer_options));
     opts->output_path = PACKER_DEFAULT_OUTPUT;
 }
 

@@ -11,6 +11,7 @@
 #include "packer_internal.h"
 #include "pe.h"
 #include "libft.h"
+#include "libft_freestanding.h"
 
 static void	pe_build_dos_header(t_pe_dos_header *dos)
 {
@@ -129,7 +130,7 @@ int	pe_build_section_header(t_pe_section_header *sect, const char *name,
 	size_t	name_len;
 
 	ft_bzero(sect, sizeof(t_pe_section_header));
-	name_len = strlen(name);
+	name_len = ft_strlen(name);
 	if (name_len > PE_SECTION_NAME_SIZE)
 		name_len = PE_SECTION_NAME_SIZE;
 	ft_memcpy(sect->Name, name, name_len);

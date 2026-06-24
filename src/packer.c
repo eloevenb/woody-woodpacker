@@ -19,6 +19,8 @@
 #include "format.h"
 #include "packer_internal.h"
 #include "chacha20.h"
+#include "syscall.h"
+#include "libft_freestanding.h"
 
 typedef struct {
     t_format_type format_type;
@@ -42,9 +44,15 @@ const char *packer_get_supported_formats(void)
  * file_pos_get() is now in src/packer/file_pos.c
  */
 
+/* Check file access using syscall (faccessat) */
+static int ft_access(const char *path, int mode)
+{
+    return (int)sys_faccessat(AT_FDCWD, path, mode);
+}
+
 t_packer_result packer_check(const char *path, char *info, size_t info_size)
 {
-    if (access(path, R_OK) < 0) {
+    if (ft_access(path, R_OK) < 0) {
         if (info && info_size > 0)
             snprintf(info, info_size, "Cannot read file: %s", strerror(errno));
         return PACKER_ERROR_IO;
@@ -96,7 +104,7 @@ t_packer_result packer_check(const char *path, char *info, size_t info_size)
 /* Determine output format and stage1 based on input format */
 static int get_output_format(t_format_type input_type, t_output_format *out)
 {
-    memset(out, 0, sizeof(t_output_format));
+    ft_memset(out, 0, sizeof(t_output_format));
 
     switch (input_type) {
         case FORMAT_TYPE_ELF64:

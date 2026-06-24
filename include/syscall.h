@@ -28,6 +28,10 @@
 #define SYS_exit_group  231
 #define SYS_arch_prctl  158
 #define SYS_execve      59
+#define SYS_readlink    89
+#define SYS_faccessat   269
+
+#define AT_FDCWD        -100
 
 /* File descriptor constants */
 #define STDIN_FILENO    0
@@ -113,5 +117,7 @@ long sys_mprotect(void *addr, size_t len, int prot);
 long sys_exit(int error_code);
 long sys_exit_group(int error_code);
 long sys_fstat(int fd, void *statbuf);
+long sys_readlink(const char *pathname, char *buf, size_t bufsize);
+long sys_faccessat(int dfd, const char *filename, int mode);
 
 #endif /* SYSCALL_H */

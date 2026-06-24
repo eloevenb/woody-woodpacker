@@ -94,7 +94,8 @@ PACKER_OBJS = $(patsubst %.c,$(OBJDIR)/%.o,$(PACKER_SRCS))
 
 # Library sources needed by packer (compiled with normal libc flags)
 # Note: lib/string.c is replaced by libft.a which provides standard string functions
-PACKER_LIB_SRCS = $(LIBDIR)/chacha20.c \
+PACKER_LIB_SRCS = $(LIBDIR)/heap.c \
+                  $(LIBDIR)/chacha20.c \
                   $(LIBDIR)/manifest.c \
                   $(LIBDIR)/dynamic.c \
                   $(LIBDIR)/elf_utils.c \

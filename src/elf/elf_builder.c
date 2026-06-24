@@ -8,13 +8,14 @@
 #include <stdint.h>
 #include "elf.h"
 #include "packer_internal.h"
+#include "libft_freestanding.h"
 
 /* Build the output ELF header */
 int elf_build_header(t_elf64_ehdr *ehdr,
                      const t_packer_layout *layout,
                      uint64_t entry_point)
 {
-    memset(ehdr, 0, sizeof(t_elf64_ehdr));
+    ft_memset(ehdr, 0, sizeof(t_elf64_ehdr));
 
     ehdr->e_ident[0] = 0x7f;
     ehdr->e_ident[1] = 'E';
@@ -45,7 +46,7 @@ int elf_build_header(t_elf64_ehdr *ehdr,
 /* Build the PT_PHDR program header */
 static void elf_build_phdr_phdr(t_elf64_phdr *phdr, const t_packer_layout *layout)
 {
-    memset(phdr, 0, sizeof(t_elf64_phdr));
+    ft_memset(phdr, 0, sizeof(t_elf64_phdr));
     phdr->p_type = PT_PHDR;
     phdr->p_flags = PF_R;
     phdr->p_offset = layout->phdr_offset;
@@ -61,7 +62,7 @@ static void elf_build_stage1_load_phdr(t_elf64_phdr *phdr,
                                        const t_elf64_phdr *orig_phdr,
                                        const t_packer_layout *layout)
 {
-    memset(phdr, 0, sizeof(t_elf64_phdr));
+    ft_memset(phdr, 0, sizeof(t_elf64_phdr));
     phdr->p_type = PT_LOAD;
     phdr->p_flags = orig_phdr->p_flags;
     phdr->p_offset = layout->stage1_offset + orig_phdr->p_offset;
@@ -75,7 +76,7 @@ static void elf_build_stage1_load_phdr(t_elf64_phdr *phdr,
 /* Build the BRK extension segment program header */
 static void elf_build_brk_phdr(t_elf64_phdr *phdr, const t_packer_layout *layout)
 {
-    memset(phdr, 0, sizeof(t_elf64_phdr));
+    ft_memset(phdr, 0, sizeof(t_elf64_phdr));
     phdr->p_type = PT_LOAD;
     phdr->p_flags = PF_R | PF_W;
     phdr->p_offset = 0;
@@ -89,7 +90,7 @@ static void elf_build_brk_phdr(t_elf64_phdr *phdr, const t_packer_layout *layout
 /* Build the GNU_STACK program header */
 static void elf_build_stack_phdr(t_elf64_phdr *phdr)
 {
-    memset(phdr, 0, sizeof(t_elf64_phdr));
+    ft_memset(phdr, 0, sizeof(t_elf64_phdr));
     phdr->p_type = PT_GNU_STACK;
     phdr->p_flags = PF_R | PF_W;
     phdr->p_offset = 0;

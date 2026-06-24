@@ -11,6 +11,7 @@
 #include "format.h"
 #include "pe.h"
 #include "libft.h"
+#include "libft_freestanding.h"
 
 typedef struct s_pe32_context
 {
@@ -67,7 +68,7 @@ static int	pe32_parse(const uint8_t *data, size_t size, t_exec_info *info)
 
 	if (!data || !info || size < sizeof(t_pe_dos_header))
 		return (-1);
-	ctx = calloc(1, sizeof(t_pe32_context));
+	ctx = ft_calloc(1, sizeof(t_pe32_context));
 	if (!ctx)
 		return (-1);
 	ft_memcpy(&ctx->dos_header, data, sizeof(t_pe_dos_header));
@@ -374,7 +375,7 @@ static int	pe32_build_load_phdr(uint8_t *buf, size_t buf_size,
 	sect = (t_pe_section_header *)buf;
 	ft_bzero(sect, sizeof(t_pe_section_header));
 	prefix = ".woody";
-	name_len = strlen(prefix);
+	name_len = ft_strlen(prefix);
 	ft_memcpy(sect->Name, prefix, name_len);
 	sect->Misc.VirtualSize = (uint32_t)mem_size;
 	sect->VirtualAddress = (uint32_t)(vaddr & 0xFFFFFFFF);
@@ -471,7 +472,7 @@ static int	pe64_parse(const uint8_t *data, size_t size, t_exec_info *info)
 
 	if (!data || !info || size < sizeof(t_pe_dos_header))
 		return (-1);
-	ctx = calloc(1, sizeof(t_pe64_context));
+	ctx = ft_calloc(1, sizeof(t_pe64_context));
 	if (!ctx)
 		return (-1);
 	ft_memcpy(&ctx->dos_header, data, sizeof(t_pe_dos_header));
@@ -796,7 +797,7 @@ static int	pe64_build_load_phdr(uint8_t *buf, size_t buf_size,
 	sect = (t_pe_section_header *)buf;
 	ft_bzero(sect, sizeof(t_pe_section_header));
 	prefix = ".woody";
-	name_len = strlen(prefix);
+	name_len = ft_strlen(prefix);
 	ft_memcpy(sect->Name, prefix, name_len);
 	sect->Misc.VirtualSize = (uint32_t)mem_size;
 	sect->VirtualAddress = (uint32_t)(vaddr & 0xFFFFFFFF);

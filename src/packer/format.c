@@ -9,6 +9,7 @@
 #include <strings.h>
 #include <stdlib.h>
 #include "format.h"
+#include "libft_freestanding.h"
 
 /* Forward declarations */
 extern const t_format_ops g_elf64_format_ops;
@@ -56,7 +57,7 @@ int format_parse(const uint8_t *data, size_t size, t_exec_info *info)
     if (!data || !info)
         return (-1);
 
-    memset(info, 0, sizeof(t_exec_info));
+    ft_memset(info, 0, sizeof(t_exec_info));
 
     t_format_type type = format_detect(data, size);
     if (type == FORMAT_TYPE_UNKNOWN) {
@@ -80,7 +81,7 @@ void format_free(t_exec_info *info)
     if (ops && ops->free_info)
         ops->free_info(info);
 
-    memset(info, 0, sizeof(t_exec_info));
+    ft_memset(info, 0, sizeof(t_exec_info));
 }
 
 int format_calc_hull(t_exec_info *info, uint64_t *hull_start, uint64_t *hull_end)

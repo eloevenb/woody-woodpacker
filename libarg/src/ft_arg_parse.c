@@ -2,6 +2,8 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include "libft_freestanding.h"
+#include "woody_utils.h"
 
 static ssize_t	find_long_opt(const t_arg_parser *parser, const char *arg)
 {
@@ -11,7 +13,7 @@ static ssize_t	find_long_opt(const t_arg_parser *parser, const char *arg)
 	while (i < parser->spec_count)
 	{
 		if (parser->specs[i].long_name
-			&& strcmp(parser->specs[i].long_name, arg) == 0)
+			&& ft_strcmp(parser->specs[i].long_name, arg) == 0)
 			return ((ssize_t)i);
 		i++;
 	}
@@ -36,7 +38,8 @@ static int	push_string_list(t_arg_item *item, const char *value)
 {
 	const char	**new_list;
 
-	new_list = realloc(item->list, sizeof(char *) * (item->count + 1));
+	new_list = ft_realloc(item->list, ft_malloc_size((void *)item->list),
+			sizeof(char *) * (item->count + 1));
 	if (!new_list)
 		return (1);
 	item->list = new_list;
@@ -58,12 +61,12 @@ static int	set_option_value(t_arg_parser *parser, t_arg_item *item, const char *
 		return (1);
 	if (item->spec->type == ARG_INT)
 	{
-		item->value.i = strtol(value, &endptr, 10);
+		item->value.i = ft_strtol(value, &endptr, 10);
 		return (*endptr != '\0');
 	}
 	if (item->spec->type == ARG_FLOAT)
 	{
-		item->value.f = strtod(value, &endptr);
+		item->value.f = ft_strtod(value, &endptr);
 		return (*endptr != '\0');
 	}
 	if (item->spec->type == ARG_STRING)
@@ -106,7 +109,8 @@ static int	push_positional(t_arg_parser *parser, const char *value)
 {
 	const char	**new_positional;
 
-	new_positional = realloc(parser->positionals,
+	new_positional = ft_realloc((void *)parser->positionals,
+			ft_malloc_size((void *)parser->positionals),
 			sizeof(char *) * (parser->positional_count + 1));
 	if (!new_positional)
 		return (1);
@@ -203,7 +207,7 @@ static int	build_resolved_positionals(t_arg_parser *parser)
 		return (0);
 	if (has_variadic_positional(parser))
 		return (0);
-	parser->resolved_positionals = calloc(parser->positional_spec_count,
+	parser->resolved_positionals = ft_calloc(parser->positional_spec_count,
 			sizeof(char *));
 	if (!parser->resolved_positionals)
 		return (1);
@@ -237,7 +241,7 @@ int	arg_parse(t_arg_parser *parser, int argc, char **argv)
 	i = 1;
 	while (i < argc)
 	{
-		if (strncmp(argv[i], "--", 2) == 0 && argv[i][2] != '\0')
+		if (ft_strncmp(argv[i], "--", 2) == 0 && argv[i][2] != '\0')
 		{
 			spec_index = find_long_opt(parser, argv[i] + 2);
 			if (spec_index < 0 || (parser->specs[spec_index].type != ARG_BOOL && ++i >= argc)

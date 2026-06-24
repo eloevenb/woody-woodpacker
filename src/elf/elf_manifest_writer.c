@@ -4,6 +4,7 @@
 #include "packer_internal.h"
 #include "manifest.h"
 #include "libft.h"
+#include "libft_freestanding.h"
 
 int	manifest_write_end_marker(int fd, t_elf64_off manifest_offset)
 {
@@ -53,7 +54,7 @@ int	manifest_write(int fd, const t_packer_layout *layout,
 	manifest.key_size = CHACHA20_KEY_SIZE;
 	manifest.nonce_size = CHACHA20_NONCE_SIZE;
 	if (params->opts && params->opts->key_interactive)
-		memset(manifest.key, 0, CHACHA20_KEY_SIZE);
+		ft_memset(manifest.key, 0, CHACHA20_KEY_SIZE);
 	else
 		ft_memcpy(manifest.key, params->key, CHACHA20_KEY_SIZE);
 	ft_memcpy(manifest.nonce, params->nonce, CHACHA20_NONCE_SIZE);

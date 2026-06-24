@@ -21,6 +21,8 @@
 #include <unistd.h>
 #include <limits.h>
 #include "packer.h"
+#include "syscall.h"
+#include "libft_freestanding.h"
 
 /* Forward declaration - read_file is in lib/file_libc.c */
 extern void *read_file(const char *path, size_t *size);
@@ -42,20 +44,20 @@ extern void *read_file(const char *path, size_t *size);
  */
 int utils_get_executable_dir(char *buf, size_t bufsize)
 {
-    ssize_t len = readlink("/proc/self/exe", buf, bufsize - 1);
+    long len = sys_readlink("/proc/self/exe", buf, bufsize - 1);
     if (len < 0)
         return (-1);
     buf[len] = '\0';
 
     /* Find last slash and truncate after it */
-    char *last_slash = strrchr(buf, '/');
+    char *last_slash = ft_strrchr(buf, '/');
     if (last_slash) {
         *(last_slash + 1) = '\0';  /* Keep the trailing slash */
     } else {
         /* No slash found - use current directory */
         if (bufsize < 3)
             return (-1);
-        strncpy(buf, "./", bufsize);
+        ft_strncpy(buf, "./", bufsize);
     }
 
     return (0);

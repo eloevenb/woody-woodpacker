@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include "format.h"
 #include "libft.h"
+#include "libft_freestanding.h"
 
 int	format_is_supported(const uint8_t *data, size_t size)
 {
@@ -51,7 +52,7 @@ const char	*format_get_supported_names(void)
 					names_buffer[offset++] = ',';
 					names_buffer[offset++] = ' ';
 				}
-				name_len = strlen(ops->name);
+                name_len = ft_strlen(ops->name);
 				if (offset + name_len >= sizeof(names_buffer) - 1)
 					name_len = sizeof(names_buffer) - offset - 1;
 				ft_memcpy(names_buffer + offset, ops->name, name_len);

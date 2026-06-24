@@ -75,3 +75,13 @@ void	ft_free(void *ptr)
 	}
 }
 
+size_t	ft_malloc_size(void *ptr)
+{
+	block_t	*b;
+
+	if (!ptr)
+		return (0);
+	b = (block_t *)((char *)ptr - BLOCK_SIZE);
+	return (b->size);
+}
+

@@ -15,6 +15,7 @@
 #include "pe.h"
 #include "pe_builder.h"
 #include "libft.h"
+#include "libft_freestanding.h"
 
 static int	calc_pe_layout(t_format_type pe_type, const t_stage_info *stage1,
 			size_t stage2_size, size_t guest_size, t_packer_layout *layout)
@@ -27,7 +28,7 @@ static int	calc_pe_layout(t_format_type pe_type, const t_stage_info *stage1,
 	size_t			stage2_aligned;
 
 	(void)pe_type;
-	memset(layout, 0, sizeof(t_packer_layout));
+	ft_memset(layout, 0, sizeof(t_packer_layout));
 	dos = (t_pe_dos_header *)stage1->data;
 	nt = (t_pe_nt_headers_common *)(stage1->data + dos->e_lfanew);
 	num_sections = nt->FileHeader.NumberOfSections;
@@ -206,7 +207,7 @@ static int	write_pe_headers(int out_fd, t_format_type pe_type,
 			(num_sections * sizeof(t_pe_section_header));
 	}
 	header_size = (header_size + 0x1FF) & ~0x1FF;
-	header_buf = calloc(1, header_size);
+	header_buf = ft_calloc(1, header_size);
 	if (!header_buf)
 		return (-1);
 	build_dos_header(header_buf, e_lfanew);

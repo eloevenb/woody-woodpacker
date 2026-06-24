@@ -28,7 +28,7 @@ FUNC_STD = isalpha isdigit isalnum isascii isprint strlen memset \
            memcmp strnstr strtoul atoi calloc strdup substr strtrim split \
            strjoin itoa strmapi striteri putchar_fd putstr_fd putendl_fd \
            putnbr_fd lstnew lstadd_front lstsize lstlast lstadd_back \
-           lstdelone lstclear lstiter lstmap printf utoa
+           lstdelone lstclear lstiter lstmap printf utoa strtol strtod realloc
 
 SRC_STD = $(addprefix $(SRCDIR)/, $(addsuffix .c, $(addprefix ft_, $(FUNC_STD))))
 OBJS_STD = $(SRC_STD:.c=.o)

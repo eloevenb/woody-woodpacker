@@ -51,8 +51,12 @@ typedef signed long             int64_t;
 # ifndef SIZE_MAX
 #  define SIZE_MAX                  (~(size_t)0)
 # endif
-# define INT_MAX                   2147483647
-# define INT_MIN                   (-2147483648)
+# ifndef INT_MAX
+#  define INT_MAX                   2147483647
+# endif
+# ifndef INT_MIN
+#  define INT_MIN                   (-2147483648)
+# endif
 
 /* ============================================================================
  * LIBC FUNCTIONS - pure computation (no malloc, no I/O, no syscalls)
@@ -81,6 +85,8 @@ char    *ft_strncpy(char *dst, const char *src, size_t n);
 char    *ft_strcat(char *dst, const char *src);
 int     ft_strcmp(const char *s1, const char *s2);
 unsigned long ft_strtoul(const char *nptr, char **endptr, int base);
+long    ft_strtol(const char *nptr, char **endptr, int base);
+double  ft_strtod(const char *nptr, char **endptr);
 
 /* Memory functions */
 void    *ft_memset(void *s, int c, size_t n);
@@ -89,6 +95,8 @@ void    *ft_memcpy(void *dest, const void *src, size_t n);
 void    *ft_memmove(void *dest, const void *src, size_t n);
 void    *ft_memchr(const void *s, int c, size_t n);
 int     ft_memcmp(const void *s1, const void *s2, size_t n);
+void    *ft_calloc(size_t nmemb, size_t size);
+void    *ft_realloc(void *ptr, size_t old_size, size_t new_size);
 
 /* String iteration (no malloc version) */
 void    ft_striteri(char *s, void (*f)(unsigned int, char*));

@@ -18,6 +18,7 @@
 #include "packer_internal.h"
 #include "crypto.h"
 #include "elf.h"
+#include "libft_freestanding.h"
  
 int write_elf_output(int out_fd,
                      const t_packer_layout *layout,
@@ -55,7 +56,7 @@ int write_elf_output(int out_fd,
     uint8_t *phdrs_buf = malloc(phdr_buf_size);
     if (!phdrs_buf)
         return -1;
-    memset(phdrs_buf, 0, phdr_buf_size);
+    ft_memset(phdrs_buf, 0, phdr_buf_size);
 
     t_elf64_phdr *phdrs = (t_elf64_phdr *)phdrs_buf;
     if (elf_build_phdrs(phdrs, layout, stage1, stage1->data) < 0) {

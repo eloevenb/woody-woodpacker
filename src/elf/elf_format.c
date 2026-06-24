@@ -11,6 +11,7 @@
 #include "elf.h"
 #include "packer_internal.h"
 #include "libft.h"
+#include "libft_freestanding.h"
 
 typedef struct s_elf64_context
 {
@@ -54,7 +55,7 @@ static int	elf64_parse(const uint8_t *data, size_t size, t_exec_info *info)
 	ehdr = (const t_elf64_ehdr *)data;
 	if (!elf_check_header(ehdr))
 		return (-1);
-	ctx = calloc(1, sizeof(t_elf64_context));
+	ctx = ft_calloc(1, sizeof(t_elf64_context));
 	if (!ctx)
 		return (-1);
 	ft_memcpy(&ctx->ehdr, ehdr, sizeof(t_elf64_ehdr));

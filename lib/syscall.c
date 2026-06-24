@@ -68,3 +68,11 @@ long sys_exit_group(int error_code) {
 long sys_fstat(int fd, void *statbuf) {
     return (syscall2(SYS_fstat, fd, (long)statbuf));
 }
+
+long sys_readlink(const char *pathname, char *buf, size_t bufsize) {
+    return (syscall3(SYS_readlink, (long)pathname, (long)buf, bufsize));
+}
+
+long sys_faccessat(int dfd, const char *filename, int mode) {
+    return (syscall3(SYS_faccessat, dfd, (long)filename, mode));
+}

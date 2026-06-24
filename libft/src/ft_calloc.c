@@ -4,31 +4,29 @@
 /*   ft_calloc.c                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: eloevenb <eloevenb@student.42.fr>          +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2022/11/08 13:53:13 by eloevenb          #+#    #+#             */
-/*   Updated: 2022/11/18 17:43:03 by eloevenb         ###   ########.fr       */
+/*                                                +#+#+#+#+#+#+   +#+           */
+/*   Created: 2025/01/01 00:00:00 by eloevenb          #+#    #+#             */
+/*   Updated: 2025/01/01 00:00:00 by eloevenb         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "../libft.h"
+#include "../libft_freestanding.h"
+
+extern void	*ft_malloc(size_t size);
 
 void	*ft_calloc(size_t nmemb, size_t size)
 {
-	void	*mem;
-	size_t	i;
+	void	*ptr;
+	size_t	total_size;
 
 	if (nmemb == 0 || size == 0)
-		return (malloc(0));
-	if ((int) nmemb > INT_MAX / (int) size)
+		return (ft_malloc(0));
+	total_size = nmemb * size;
+	if (total_size / nmemb != size)
 		return (NULL);
-	mem = malloc(nmemb * size);
-	if (!mem)
+	ptr = ft_malloc(total_size);
+	if (!ptr)
 		return (NULL);
-	i = 0;
-	while (i / size < nmemb)
-	{
-		((char *) mem)[(int) i] = '\0';
-		i++;
-	}
-	return (mem);
+	ft_memset(ptr, 0, total_size);
+	return (ptr);
 }

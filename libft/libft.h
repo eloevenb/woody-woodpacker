@@ -46,6 +46,9 @@ char	*ft_strnstr(const char *big, const char *little, size_t len);
 int		ft_atoi(const char *nptr);
 void	*ft_calloc(size_t nmemb, size_t size);
 char	*ft_strdup(const char *s);
+void	*ft_realloc(void *ptr, size_t old_size, size_t new_size);
+long	ft_strtol(const char *nptr, char **endptr, int base);
+double	ft_strtod(const char *nptr, char **endptr);
 
 /* Additional functions */
 char	*ft_substr(char const *s, unsigned int start, size_t len);

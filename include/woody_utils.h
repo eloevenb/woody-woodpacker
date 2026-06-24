@@ -5,6 +5,9 @@
 # include <stddef.h>
 
 void heap_init(void *start, size_t size);
+void *ft_malloc(size_t size);
+void ft_free(void *ptr);
+size_t ft_malloc_size(void *ptr);
 
 typedef struct {
     int fd;
