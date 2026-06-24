@@ -10,28 +10,26 @@
 /*                                                                            */
 /* ************************************************************************** */
 
+#include <stdlib.h>
 #include "../libft_freestanding.h"
-
-extern void	*ft_malloc(size_t size);
-extern void	ft_free(void *ptr);
 
 void	*ft_realloc(void *ptr, size_t old_size, size_t new_size)
 {
 	void	*new_ptr;
 
 	if (!ptr)
-		return (ft_malloc(new_size));
+		return (malloc(new_size));
 	if (new_size == 0)
 	{
-		ft_free(ptr);
+		free(ptr);
 		return (NULL);
 	}
 	if (new_size <= old_size)
 		return (ptr);
-	new_ptr = ft_malloc(new_size);
+	new_ptr = malloc(new_size);
 	if (!new_ptr)
 		return (NULL);
 	ft_memcpy(new_ptr, ptr, old_size);
-	ft_free(ptr);
+	free(ptr);
 	return (new_ptr);
 }

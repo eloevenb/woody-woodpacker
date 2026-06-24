@@ -68,9 +68,8 @@ typedef struct {
     uint64_t base_offset;
     uint64_t is_pie;
     uint64_t key_external;
-    uint64_t algorithm;
     uint8_t key[32];
-    uint8_t nonce[16];
+    uint8_t nonce[12];
     uint64_t key_size;
     uint64_t nonce_size;
 } t_manifest;

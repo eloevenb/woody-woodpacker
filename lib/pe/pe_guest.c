@@ -7,7 +7,8 @@
 
 #include <stdint.h>
 #include <stddef.h>
-#include "../../include/stage_win_internal.h"
+#include "stage_win_internal.h"
+#include "win_types.h"
 
 /* Map PE section characteristics to VirtualAlloc protection flags */
 static DWORD prot_to_virtual_alloc(uint32_t characteristics) {

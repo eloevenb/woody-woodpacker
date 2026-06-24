@@ -10,9 +10,8 @@
 /*                                                                            */
 /* ************************************************************************** */
 
+#include <stdlib.h>
 #include "../libft_freestanding.h"
-
-extern void	*ft_malloc(size_t size);
 
 void	*ft_calloc(size_t nmemb, size_t size)
 {
@@ -20,11 +19,11 @@ void	*ft_calloc(size_t nmemb, size_t size)
 	size_t	total_size;
 
 	if (nmemb == 0 || size == 0)
-		return (ft_malloc(0));
+		return (NULL);
 	total_size = nmemb * size;
 	if (total_size / nmemb != size)
 		return (NULL);
-	ptr = ft_malloc(total_size);
+	ptr = malloc(total_size);
 	if (!ptr)
 		return (NULL);
 	ft_memset(ptr, 0, total_size);

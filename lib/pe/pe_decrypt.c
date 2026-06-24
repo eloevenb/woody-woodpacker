@@ -6,8 +6,9 @@
 
 #include <stdint.h>
 #include <stddef.h>
-#include "../../include/stage_win_internal.h"
-#include "../../include/chacha20.h"
+#include "stage_win_internal.h"
+#include "chacha20.h"
+#include "win_types.h"
 
 /* Decrypt guest using ChaCha20 cipher */
 uint8_t *decrypt_guest(uint8_t *encrypted_data, size_t encrypted_size,

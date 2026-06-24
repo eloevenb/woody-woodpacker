@@ -6,7 +6,8 @@
 
 #include <stdint.h>
 #include <stddef.h>
-#include "../../include/stage_win_internal.h"
+#include "stage_win_internal.h"
+#include "win_types.h"
 
 /* Find manifest by searching backwards from end of image */
 __attribute__((unused))

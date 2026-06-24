@@ -45,10 +45,11 @@ int write_pe_manifest(int out_fd,
 	manifest.key_size = CHACHA20_KEY_SIZE;
 	manifest.nonce_size = CHACHA20_NONCE_SIZE;
 
+	marker.manifest_offset = (uint64_t)current;
+
 	if (writer_write_all(out_fd, &manifest, sizeof(manifest)) < 0)
 		return (-1);
 
-	marker.manifest_offset = (uint64_t)file_pos_current(out_fd);
 	ft_memcpy(marker.magic, END_MARKER_MAGIC, 8);
 
 	if (writer_write_all(out_fd, &marker, sizeof(marker)) < 0)

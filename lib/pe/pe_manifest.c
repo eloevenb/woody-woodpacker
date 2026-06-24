@@ -6,7 +6,8 @@
 
 #include <stdint.h>
 #include <stddef.h>
-#include "../../include/stage_win_internal.h"
+#include "stage_win_internal.h"
+#include "win_types.h"
 
 /* Set file pointer to 64-bit offset, returns FALSE on error */
 BOOL set_file_pointer_64(HANDLE hFile, uint64_t offset) {
@@ -25,7 +26,6 @@ BOOL find_manifest_ex(t_manifest *manifest, HANDLE *hFileOut, uint64_t *out_file
     char filename[MAX_PATH];
     DWORD path_len;
     HANDLE hFile = INVALID_HANDLE_VALUE;
-    BOOL result = FALSE;
 
     HMODULE hModule = g_GetModuleHandleA(NULL);
     if (!hModule) {
@@ -46,54 +46,64 @@ BOOL find_manifest_ex(t_manifest *manifest, HANDLE *hFileOut, uint64_t *out_file
     DWORD file_size_high;
     DWORD file_size_low = g_GetFileSize(hFile, &file_size_high);
     if (file_size_low == INVALID_FILE_SIZE && g_GetLastError() != NO_ERROR) {
-        goto cleanup;
+        g_CloseHandle(hFile);
+        return FALSE;
     }
     uint64_t file_size = ((uint64_t)file_size_high << 32) | file_size_low;
 
     if (file_size < sizeof(t_end_marker)) {
-        goto cleanup;
+        g_CloseHandle(hFile);
+        return FALSE;
     }
 
     t_end_marker marker;
     uint64_t end_marker_offset = file_size - sizeof(t_end_marker);
 
     if (!set_file_pointer_64(hFile, end_marker_offset)) {
-        goto cleanup;
+        g_CloseHandle(hFile);
+        return FALSE;
     }
 
     DWORD bytes_read;
     if (!g_ReadFile(hFile, &marker, sizeof(marker), &bytes_read, NULL)) {
-        goto cleanup;
+        g_CloseHandle(hFile);
+        return FALSE;
     }
 
     if (bytes_read != sizeof(marker)) {
-        goto cleanup;
+        g_CloseHandle(hFile);
+        return FALSE;
     }
 
     if (ft_memcmp(marker.magic, END_MARKER_MAGIC_STR, 8) != 0) {
-        goto cleanup;
+        g_CloseHandle(hFile);
+        return FALSE;
     }
 
     if (marker.manifest_offset + sizeof(t_manifest) > file_size) {
-        goto cleanup;
+        g_CloseHandle(hFile);
+        return FALSE;
     }
 
     if (!set_file_pointer_64(hFile, marker.manifest_offset)) {
-        goto cleanup;
+        g_CloseHandle(hFile);
+        return FALSE;
     }
 
     if (!g_ReadFile(hFile, manifest, sizeof(t_manifest), &bytes_read, NULL)) {
-        goto cleanup;
+        g_CloseHandle(hFile);
+        return FALSE;
     }
 
     if (bytes_read != sizeof(t_manifest)) {
-        goto cleanup;
+        g_CloseHandle(hFile);
+        return FALSE;
     }
 
     if (ft_memcmp(manifest->magic, MANIFEST_MAGIC_STR, 8) != 0) {
-        goto cleanup;
+        g_CloseHandle(hFile);
+        return FALSE;
     }
-    result = TRUE;
 
     if (hFileOut) {
         *hFileOut = hFile;
@@ -102,8 +112,6 @@ BOOL find_manifest_ex(t_manifest *manifest, HANDLE *hFileOut, uint64_t *out_file
         return TRUE;
     }
 
-cleanup:
-    if (hFile != INVALID_HANDLE_VALUE && !hFileOut)
-        g_CloseHandle(hFile);
-    return result;
+    g_CloseHandle(hFile);
+    return TRUE;
 }

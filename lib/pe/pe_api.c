@@ -8,7 +8,8 @@
 
 #include <stdint.h>
 #include <stddef.h>
-#include "../../include/stage_win_internal.h"
+#include "stage_win_internal.h"
+#include "win_types.h"
 
 /* Global API function pointers - defined as extern in header, instantiated here */
 LPVIRTUALALLOC g_VirtualAlloc = NULL;

@@ -69,7 +69,7 @@ LIB_OBJS = $(patsubst $(LIBDIR)/%.c,$(OBJDIR)/lib_%.o,$(filter %.c,$(LIB_SRCS)))
            $(patsubst $(LIBDIR)/%.S,$(OBJDIR)/lib_%.o,$(filter %.S,$(LIB_SRCS)))
 
 # Packer sources (normal C program with libc)
-# Refactored into modular components
+# Refactored into modular components in src/packer/
 PACKER_SRCS = $(SRCDIR)/main.c \
               $(SRCDIR)/packer.c \
               $(SRCDIR)/args.c \
@@ -88,7 +88,14 @@ PACKER_SRCS = $(SRCDIR)/main.c \
               $(SRCDIR)/elf/elf_format.c \
               $(SRCDIR)/pe/pe_format.c \
               $(SRCDIR)/pe/pe_stage_2_writer.c \
-              $(SRCDIR)/pe/pe_guest_writer.c
+              $(SRCDIR)/pe/pe_guest_writer.c \
+              $(PACKERDIR)/validate.c \
+              $(PACKERDIR)/loader.c \
+              $(PACKERDIR)/orchestrator.c \
+              $(PACKERDIR)/writer.c \
+              $(PACKERDIR)/output.c \
+              $(PACKERDIR)/cleanup.c \
+              $(PACKERDIR)/check.c
 
 PACKER_OBJS = $(patsubst %.c,$(OBJDIR)/%.o,$(PACKER_SRCS))
 

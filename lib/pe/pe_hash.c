@@ -1,5 +1,7 @@
-#include "../../include/stage_win_internal.h"
-#include "../../include/win_types.h"
+#include "stage_win_internal.h"
+#include "win_types.h"
+#include <stddef.h>
+#include <stdint.h>
 
 /* djb2 hash for case-insensitive function name matching */
 uint32_t hash_function_name(const char *name) {
